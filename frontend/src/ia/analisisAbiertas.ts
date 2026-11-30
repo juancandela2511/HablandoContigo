@@ -155,20 +155,30 @@ export async function resumirComentariosPreguntaConOllama(
   // 1. Intentar a través del backend centralizado
   try {
     const apiUrl = obtenerApiBaseUrl()
+    const payloadComentarios = limpios.map(texto => ({ texto, pregunta: preguntaTexto }))
     const resp = await fetch(`${apiUrl}/ia/resumen-comentarios`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ comentarios: limpios }),
-      signal: AbortSignal.timeout(4000)
+      body: JSON.stringify({ comentarios: payloadComentarios, pregunta: preguntaTexto }),
+      signal: AbortSignal.timeout(4500)
     })
     if (resp.ok) {
       const data = await resp.json()
-      if (data && data.resumen) {
+      const textoResumen = String(data?.resumen || '').trim()
+      if (
+        data &&
+        textoResumen.length > 0 &&
+        !textoResumen.toLowerCase().includes('no se registran comentarios') &&
+        (Number(data.totalComentarios) > 0 || Array.isArray(data.puntosClave))
+      ) {
+        const puntos = Array.isArray(data.problemasPrincipales) && data.problemasPrincipales.length > 0
+          ? data.problemasPrincipales
+          : (Array.isArray(data.puntosClave) ? data.puntosClave : [])
         return {
           totalComentarios: limpios.length,
-          resumen: data.resumen,
-          sentimientoPredominante: data.sentimientoPredominante || (data.alertaDetectada ? 'Crítico' : 'Constructivo'),
-          problemasPrincipales: Array.isArray(data.problemasPrincipales) ? data.problemasPrincipales : [],
+          resumen: textoResumen,
+          sentimientoPredominante: data.sentimientoPredominante || data.sentimiento || (data.alertaDetectada ? 'Crítico' : 'Constructivo'),
+          problemasPrincipales: puntos,
           citasDirectas: limpios
         }
       }

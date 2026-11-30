@@ -1,3 +1,51 @@
+# ============================================================================
+# ORQUESTACIÓN DOCKER COMPOSE — HABLANDO CONTIGO (docker-compose.yml)
+# ============================================================================
+# 1. ¿QUÉ ES Y QUÉ HACE?
+#    Archivo maestro de orquestación multicontenedor para desplegar toda la
+#    plataforma HablandoContigo en un entorno aislado y reproducible. Levanta
+#    4 servicios interconectados: Base de Datos (`postgres-db`), Motor LLM
+#    (`ollama`), Servidor API REST (`backend`) y Cliente Web + Proxy Inverso
+#    Nginx (`frontend`).
+#
+# 2. ¿CÓMO FUNCIONA PASO A PASO?
+#    - Paso 1 (`postgres-db`): Inicia PostgreSQL 16 Alpine, monta el volumen
+#      persistente `pgdata` y ejecuta automáticamente `./docker/init/01-init.sql`
+#      en el primer arranque. Expone el puerto 5433 en el host (5432 interno)
+#      y verifica disponibilidad real mediante `pg_isready`.
+#    - Paso 2 (`ollama`): Inicia el servidor local de modelos de lenguaje
+#      (`ollama/ollama:latest`) con volumen persistente `ollama_data` y expone
+#      el puerto 11435 en el host (11434 interno).
+#    - Paso 3 (`backend`): Espera a que `postgres-db` esté `service_healthy` y
+#      `ollama` haya iniciado. Compila el servidor Node.js 22 + TypeScript usando
+#      `docker/Dockerfile.backend` y lo expone en el puerto 3001 del host (3000
+#      interno).
+#    - Paso 4 (`frontend`): Compila la SPA Vue 3 + Vite y levanta Nginx Alpine
+#      (`docker/Dockerfile.frontend`) en el puerto 8085 del host (80 interno),
+#      enrutando `/api/*` hacia `http://backend:3000/api/`.
+#
+# 3. DEPENDENCIAS Y LIBRERÍAS UTILIZADAS
+#    - Imágenes base oficiales: `postgres:16-alpine`, `ollama/ollama:latest`,
+#      `node:22-alpine` y `nginx:alpine`.
+#    - Red virtual tipo bridge: `app-network` (resolución DNS interna por nombre
+#      de servicio: `postgres-db`, `ollama`, `backend`, `frontend`).
+#
+# 4. ¿CON QUÉ ARCHIVOS ESTÁ CONECTADO? (Entradas / Salidas)
+#    - Entradas: Variables de entorno desde `.env` en la raíz del proyecto,
+#      `./docker/init/01-init.sql`, `./docker/Dockerfile.backend`,
+#      `./docker/Dockerfile.frontend`, `./backend/**` y `./frontend/**`.
+#    - Salidas: Contenedores `hablandocontigo_postgres`, `hablandocontigo_ollama`,
+#      `hablandocontigo_backend` y `hablandocontigo_frontend`, más los volúmenes
+#      persistentes `pgdata` y `ollama_data`.
+#
+# 5. NOTAS CLAVE PARA NUEVOS DESARROLLADORES
+#    - Para levantar todo el stack: `docker compose up -d --build`.
+#    - Para descargar el modelo LLM dentro del contenedor Ollama una vez arriba:
+#      `docker exec -it hablandocontigo_ollama ollama pull llama3`.
+#    - Si deseas reiniciar la base de datos desde cero borrando los datos previos,
+#      ejecuta `docker compose down -v` (¡Cuidado: `-v` elimina `pgdata`!).
+# ============================================================================
+
 services:
   postgres-db:
     image: postgres:16-alpine
@@ -55,10 +103,10 @@ services:
       DB_NAME: ${POSTGRES_DB:-mi_base_datos}
       OLLAMA_HOST: http://ollama:11434
       OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3}
-      JWT_SECRET: ${JWT_SECRET:-hablandocontigo_super_secret_jwt_key_2026_enterprise_998877}
+      JWT_SECRET: ${JWT_SECRET:-HC2026_XzK9pQmLwNvBr3TsYjFdAeUoI7hCgW5nMtPqRxDy1Z8bVuEckJ4sG6fOl}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
     ports:
-      - "3001:3000"
+      - "${BACKEND_DOCKER_PORT:-3002}:3000"
     networks:
       - app-network
 

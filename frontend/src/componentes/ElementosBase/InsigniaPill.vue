@@ -70,7 +70,7 @@ const colorPunto = computed(() => {
     <span v-if="conPulso" :class="['w-1.5 h-1.5 rounded-full shrink-0 animate-pulse', colorPunto]" />
 
     <!-- Icono Opcional -->
-   
+    <slot name="icono" />
     <slot></slot>
   </span>
 </template>

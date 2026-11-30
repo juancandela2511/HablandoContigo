@@ -1,9 +1,48 @@
 /**
  * ============================================================================
- * SERVICIO MAPEADOR DE ENCUESTAS Y PREGUNTAS (Backend/src/services/encuestasMapperService.ts)
+ * SERVICIO MAPEADOR DE ENCUESTAS Y PREGUNTAS (services/encuestasMapperService.ts)
  * ============================================================================
- * Formatea y normaliza los registros de encuestas y preguntas entre PostgreSQL
- * y el contrato JSON del Frontend.
+ * 1. ¿QUÉ ES Y QUÉ HACE?
+ *    Transforma y normaliza bidireccionalmente los registros de las tablas
+ *    `encuestas` y `preguntas` entre el esquema relacional/JSONB de PostgreSQL
+ *    y el contrato de datos TypeScript que consume el Frontend Vue 3.
+ *
+ * 2. ¿CÓMO FUNCIONA PASO A PASO?
+ *    - `formatearFilaPregunta(p, idEncuestaFallback)`:
+ *      1. Parsea `p.metadata` y `p.opciones` si vienen como cadena JSON.
+ *      2. Restaura el `id` original de la pregunta eliminando el prefijo
+ *         compuesto `${idEncuesta}__` utilizado en proyectos clonados.
+ *      3. Unifica las banderas `comentariosHabilitados`, `deteccionQuejas` y
+ *         `solicitarPorQueSiNegativo`.
+ *    - `formatearFilaEncuesta(enc, preguntasAsociadas)`:
+ *      1. Extrae los atributos extendidos guardados en `enc.metadata` (fechas
+ *         de finalización, bloques, límite de reversión, `estadoFrontend`).
+ *      2. Ensambla la encuesta junto con su arreglo ordenado de `preguntas`.
+ *    - `construirParametrosInsercionPregunta(idEncuesta, p, indice)`:
+ *      1. Si la encuesta no es `'enc-001'`, prefija el ID primario como
+ *         `${idEncuesta}__${rawId}` para evitar colisiones de clave primaria en
+ *         la tabla `preguntas` al clonar cuestionarios.
+ *      2. Empaqueta las propiedades visuales y condicionales en `metadata`.
+ *    - `sincronizarPreguntasJsonLocales(preguntas)`:
+ *      Actualiza `src/data/preguntas.json` (y copias locales si existen) tras
+ *      editar la encuesta base `'enc-001'`.
+ *
+ * 3. DEPENDENCIAS Y LIBRERÍAS UTILIZADAS
+ *    - `fs/promises` y `path` (nativos de Node.js): Escritura asíncrona del
+ *      archivo semilla `preguntas.json`.
+ *
+ * 4. ¿CON QUÉ ARCHIVOS ESTÁ CONECTADO? (Entradas / Salidas)
+ *    - Entradas: Invocado por `src/controllers/encuestas/consultarEncuestasControlador.ts`
+ *      y `src/controllers/encuestas/mutacionEncuestasControlador.ts`.
+ *    - Salidas: Produce objetos listos para serializar en JSON hacia el Frontend
+ *      y arreglos de parámetros `$1..$10` para `INSERT INTO preguntas`.
+ *
+ * 5. NOTAS CLAVE PARA NUEVOS DESARROLLADORES
+ *    - La clave primaria de la tabla `preguntas` es global (`id VARCHAR(100)`).
+ *      Por eso el prefijo `${idEncuesta}__${rawId}` en `construirParametrosInsercionPregunta`
+ *      es esencial para que dos encuestas puedan tener preguntas con el mismo
+ *      código lógico (ej. `b1-p1-tiempo-empresa`) sin chocar en PostgreSQL.
+ * ============================================================================
  */
 
 import fs from 'fs/promises'

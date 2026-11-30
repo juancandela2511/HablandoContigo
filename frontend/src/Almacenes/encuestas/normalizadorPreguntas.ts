@@ -103,10 +103,14 @@ export function fusionarPreguntasConConfiguracion(preguntasExistentes: any[] = [
         opcEx.valor !== undefined && !(opcEx.valor === 5 && esAlerta)
           ? opcEx.valor
           : (opcConf.valor !== undefined ? opcConf.valor : opcEx.valor)
+      const textoExLimpio = typeof opcEx.texto === 'string' ? opcEx.texto.trim() : ''
+      const textoFinal = (textoExLimpio.length > 1 && textoExLimpio.toLowerCase() !== 'c')
+        ? textoExLimpio
+        : (opcConf.texto || textoExLimpio)
       return {
         ...opcConf,
         ...opcEx,
-        texto: opcEx.texto || opcConf.texto,
+        texto: textoFinal,
         esAlerta,
         tipoAlertaId: opcEx.tipoAlertaId || opcConf.tipoAlertaId,
         nombreAlerta: opcEx.nombreAlerta || opcConf.nombreAlerta,

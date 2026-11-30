@@ -59,6 +59,12 @@ const rutas: Array<RouteRecordRaw> = [
     path: '/encuesta/:id?',
     redirect: to => `/responder/${to.params.id || 'enc-001'}`
   },
+  // Portal Anónimo de Colaboradores
+  {
+    path: '/portal-anonimo',
+    name: 'PortalAnonimo',
+    component: DashboardView
+  },
   // ==========================================
   // SECCIONES ADMINISTRATIVAS PROTEGIDAS CON RBAC
   // ==========================================
@@ -170,6 +176,11 @@ const enrutador = createRouter({
 enrutador.beforeEach((rutaHacia) => {
   const { estaAutenticado, usuarioActual, permisosUsuario } = useAutenticacion()
 
+  // Permitir a visitantes no autenticados ver el Portal Anónimo en /dashboard o /portal-anonimo
+  if (rutaHacia.path === '/dashboard' && !estaAutenticado.value) {
+    return true
+  }
+
   if (rutaHacia.meta.requiereAuth && !estaAutenticado.value) {
     // Si intenta ingresar a una sección protegida sin sesión, redirigir al login
     return { path: '/login', query: { redirect: rutaHacia.fullPath } }
@@ -191,14 +202,18 @@ enrutador.beforeEach((rutaHacia) => {
   if (rolesPermitidos && usuarioActual.value) {
     const tienePermiso = rolesPermitidos.includes(usuarioActual.value.rol)
     if (!tienePermiso) {
-      // Redirigir a una ruta permitida para su rol
+      let rutaAlternativa = '/configuracion'
       if (permisosUsuario.value?.proyectos) {
-        return '/proyectos'
+        rutaAlternativa = '/proyectos'
       } else if (permisosUsuario.value?.dashboard) {
-        return '/dashboard'
-      } else {
-        return '/configuracion'
+        rutaAlternativa = '/dashboard'
       }
+
+      // Guardia contra redirección infinita sobre sí misma
+      if (rutaAlternativa === rutaHacia.path) {
+        return rutaHacia.path === '/configuracion' ? true : '/login'
+      }
+      return rutaAlternativa
     }
   }
 

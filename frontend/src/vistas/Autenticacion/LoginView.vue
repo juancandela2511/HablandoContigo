@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { useAutenticacion } from '@/Almacenes/useAutenticacion'
 import LoginForm from '@/componentes/Autenticacion/LoginForm.vue'
 import { ShieldCheck, X, AlertCircle, CheckCircle2 } from 'lucide-vue-next'
 
 const router = useRouter()
+const route = useRoute()
 const { iniciarSesion, cargando, errorAutenticacion } = useAutenticacion()
 
 const loginFormRef = ref<InstanceType<typeof LoginForm> | null>(null)
@@ -15,8 +16,13 @@ const handleLoginCredenciales = async (email: string, contrasena: string) => {
   const ok = await iniciarSesion(email, contrasena)
   if (ok) {
     loginExitoso.value = true
+    const redirectParam = typeof route.query.redirect === 'string' ? route.query.redirect : ''
+    const destinoSeguro =
+      redirectParam.startsWith('/') && !redirectParam.startsWith('//') && !redirectParam.startsWith('/login')
+        ? redirectParam
+        : '/dashboard'
     setTimeout(() => {
-      router.push('/dashboard')
+      router.push(destinoSeguro)
     }, 500)
   }
 }

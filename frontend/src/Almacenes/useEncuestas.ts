@@ -1,9 +1,37 @@
 /**
  * ============================================================================
- * ALMACÉN PRINCIPAL DE ENCUESTAS Y RESPUESTAS (useEncuestas.ts)
+ * ALMACÉN PRINCIPAL DE ENCUESTAS Y RESPUESTAS (src/Almacenes/useEncuestas.ts)
  * ============================================================================
- * Módulo orquestador desacoplado en servicios especializados bajo @/Almacenes/encuestas.
- * Mantiene compatibilidad total con todas las vistas y componentes en español.
+ *
+ * ¿QUÉ ES Y QUÉ HACE?
+ * Es el almacén reactivo singleton encargado de administrar el catálogo de
+ * proyectos/encuestas de Clima Laboral, el registro de respuestas anónimas de
+ * colaboradores, el cálculo de KPIs globales de participación/satisfacción, el
+ * ciclo de cierre con ventana de reversión de 3 días hábiles y la inyección de
+ * muestras de calibración.
+ *
+ * ¿CÓMO FUNCIONA?
+ * - Delega el estado base (`encuestas`, `respuestasAnonimas`) y la persistencia
+ *   híbrida (PostgreSQL REST API + caché local) en los submódulos de
+ *   `./encuestas/*`.
+ * - Al importarse, ejecuta `depurarRastrosLocales()` para limpiar claves
+ *   obsoletas y dispara la hidratación no bloqueante (`cargarEncuestasDesdeLocal`,
+ *   `cargarRespuestasDesdeLocal`).
+ *
+ * DEPENDENCIAS:
+ * - `vue` (`computed`)
+ * - `@/Almacenes/useToast`, `@/services/cryptoService`, `@/services/deviceService`, `@/ia`
+ * - Submódulos `./encuestas/tiposEncuestas`, `./encuestas/estadoEncuestas`,
+ *   `./encuestas/servicioRespuestas`, `./encuestas/servicioProyectos` y `./encuestas/servicioDatosPrueba`
+ *
+ * CONEXIONES CON OTROS MÓDULOS:
+ * - Alimenta en tiempo real a `useDashboardStats.ts`, `useNotificaciones.ts`,
+ *   `useCopilotoAdmin.ts`, `ProyectosView.vue`, `ResponderEncuestaView.vue` y
+ *   `DashboardView.vue`.
+ *
+ * NOTAS PARA DESARROLLADORES:
+ * - Cuando modifiques la estructura de `PreguntaEncuesta` o `RegistroRespuesta`,
+ *   actualízala en `./encuestas/tiposEncuestas.ts` ya que este archivo la re-exporta.
  */
 
 import { computed } from 'vue'

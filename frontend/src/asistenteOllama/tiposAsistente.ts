@@ -51,10 +51,31 @@ export interface PuntoAnalisisClima {
   impactoOrganizacional: string
 }
 
+export interface ComentarioMaloPdfIA {
+  texto: string
+  pregunta: string
+  categoriaFalencia: string
+  calificacion?: number
+}
+
+export interface FalenciaEmpresaPdfIA {
+  areaFalencia: string
+  descripcion: string
+  evidenciaComentarios: number
+  gravedad: 'Crítica' | 'Alta' | 'Moderada'
+}
+
 export interface InformeDetalladoPdfIA {
   origenMotor: string
   resumenEjecutivo: string
   diagnosticoGlobal: string
+  resumenComentariosIA?: string
+  sentimientoComentarios?: 'Crítico' | 'Constructivo' | 'Favorable' | 'Sin comentarios'
+  temasComentarios?: string[]
+  totalComentariosAnalizados?: number
+  personasMencionadas?: Array<{ nombre: string; menciones: number; motivo: string }>
+  comentariosMalos?: ComentarioMaloPdfIA[]
+  falenciasEmpresa?: FalenciaEmpresaPdfIA[]
   puntosFuertes: PuntoAnalisisClima[]
   puntosDebiles: PuntoAnalisisClima[]
   recomendacionesEstrategicas: string[]

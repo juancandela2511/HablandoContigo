@@ -2,7 +2,34 @@
  * ============================================================================
  * SERVICIO CENTRALIZADO DE API REST HTTP (src/services/api.ts)
  * ============================================================================
- * Cliente HTTP nativo para comunicación con el backend REST API (Express + PostgreSQL).
+ *
+ * ¿QUÉ ES Y QUÉ HACE?
+ * Es el cliente HTTP central de la aplicación. Envuelve la API nativa `fetch`
+ * para comunicarse con el backend REST (Express + PostgreSQL) manejando
+ * automáticamente cabeceras JSON, inyección del token JWT, timeouts dinámicos
+ * y normalización de errores en la estructura `{ data, error }`.
+ *
+ * ¿CÓMO FUNCIONA?
+ * - `obtenerApiBaseUrl()` lee `import.meta.env.VITE_API_URL` o usa `/api` por defecto
+ *   (resuelto por el proxy de Vite en desarrollo o por Nginx en producción).
+ * - `solicitarApi<T>()` adjunta `Authorization: Bearer <token>` si existe en
+ *   `localStorage` (`hablandocontigo_auth_token`) y aplica un `AbortController`
+ *   con timeout de 18s para endpoints `/ia/` y 8s para el resto de la API.
+ * - `apiServicio` expone métodos tipados agrupados por dominio: `auth`, `cuentas`,
+ *   `encuestas` y `respuestas`.
+ *
+ * DEPENDENCIAS:
+ * - APIs nativas del navegador (`fetch`, `AbortController`, `localStorage`).
+ * - Variable de entorno opcional `VITE_API_URL`.
+ *
+ * CONEXIONES CON OTROS MÓDULOS:
+ * - Consumido por `useAutenticacion.ts`, `useCuentas.ts`, `useEncuestas.ts`,
+ *   `dashboardApi.ts`, `clienteOllama.ts` y `servicioAsistenteOllama.ts`.
+ *
+ * NOTAS PARA DESARROLLADORES:
+ * - Nunca lances excepciones sin capturar desde `solicitarApi`; devuelve siempre
+ *   `{ data: null, error: '...' }` para que los almacenes puedan activar su
+ *   lógica de contingencia sin romper la interfaz.
  */
 
 export function obtenerApiBaseUrl(): string {

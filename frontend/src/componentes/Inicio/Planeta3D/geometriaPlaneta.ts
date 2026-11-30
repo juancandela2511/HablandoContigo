@@ -403,6 +403,24 @@ export function inicializarEscenaPlaneta(
     canvasElement.removeEventListener('touchstart', onTouchStart)
     canvasElement.removeEventListener('touchmove', onTouchMove)
 
+    escena.traverse((obj: any) => {
+      if (obj.geometry && typeof obj.geometry.dispose === 'function') {
+        obj.geometry.dispose()
+      }
+      if (obj.material) {
+        const materiales = Array.isArray(obj.material) ? obj.material : [obj.material]
+        materiales.forEach((mat: any) => {
+          if (mat && mat.map && typeof mat.map.dispose === 'function') {
+            mat.map.dispose()
+          }
+          if (mat && typeof mat.dispose === 'function') {
+            mat.dispose()
+          }
+        })
+      }
+    })
+    texturaPuntoCirculo.dispose()
+
     renderizador.dispose()
     if (canvasElement && canvasElement.parentNode) {
       canvasElement.parentNode.removeChild(canvasElement)

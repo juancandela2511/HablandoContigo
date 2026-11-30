@@ -106,6 +106,9 @@ const reproducirSonidoPalanca = () => {
 
     osc.start()
     osc.stop(ctx.currentTime + 0.08)
+    setTimeout(() => {
+      ctx.close().catch(() => {})
+    }, 300)
   } catch {
     // Silencioso
   }

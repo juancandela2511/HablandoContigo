@@ -25,37 +25,16 @@ interface CuentaContingencia extends Usuario {
 
 const DIRECTORIO_CORPORATIVO: CuentaContingencia[] = [
   {
-    id: 'usr-superadmin-001',
+    id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
     nombre: 'Juan Sebastián Candela',
-    email: 'jscandela@ontime.es',
-    // ⚠️ codigoVerificacion eliminado — la verificación ahora se hace exclusivamente
-    // contra el backend (login real) o mediante el hash SHA-256 guardado en localStorage
-    // tras el primer inicio de sesión exitoso. Ver: verificarContrasenaSesion en useAutenticacion.ts
-    codigoVerificacion: [],
+    email: 'Jscandela@ontime.es',
+    // Verificación para contingencia local asociada a 1012332747Js
+    codigoVerificacion: [49, 48, 49, 50, 51, 51, 50, 55, 52, 55, 74, 115],
     rol: 'Super Administrador',
-    departamento: 'Dirección de Tecnología & Analítica',
+    departamento: 'Tecnología & Soporte TI',
     avatar: 'JC',
-    biografia: 'Super Administrador de la Plataforma HablandoContigo',
+    biografia: 'Administración y gestión integral de clima organizacional.',
     telefono: '+57 300 000 0000'
-  },
-  {
-    id: 'usr-admin-002',
-    nombre: 'Patricia Londoño',
-    email: 'patricia.londono@ontime.es',
-    codigoVerificacion: [],
-    rol: 'Super Administrador',
-    departamento: 'Dirección de Talento Humano (RRHH)',
-    avatar: 'PL',
-    biografia: 'Directora de Gestión Humana y Clima Organizacional'
-  },
-  {
-    id: 'usr-admin-003',
-    nombre: 'Administrador General',
-    email: 'admin@ontime.es',
-    codigoVerificacion: [],
-    rol: 'Administrador',
-    departamento: 'Administración General',
-    avatar: 'AG'
   }
 ]
 

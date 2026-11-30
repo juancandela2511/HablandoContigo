@@ -2,8 +2,40 @@
  * ============================================================================
  * CONTROLADOR DE CONSULTA DE ENCUESTAS Y ALERTAS (consultarEncuestasControlador.ts)
  * ============================================================================
- * Obtiene el listado completo de encuestas, sus preguntas formateadas
- * y el catálogo de alertas activas desde PostgreSQL en español.
+ * 1. ¿QUÉ ES Y QUÉ HACE?
+ *    Atiende las consultas de lectura para obtener todas las encuestas con sus
+ *    preguntas anidadas (`GET /api/encuestas`), una encuesta específica por su
+ *    ID (`GET /api/encuestas/:id`) y el catálogo de tipos de alertas activas
+ *    (`GET /api/alertas-config`).
+ *
+ * 2. ¿CÓMO FUNCIONA PASO A PASO?
+ *    - `getEncuestas`:
+ *      1. Consulta todas las filas de la tabla `encuestas` priorizando `'enc-001'`
+ *         en primer lugar.
+ *      2. Consulta todas las filas de la tabla `preguntas` ordenadas por
+ *         `secuencia ASC` en una sola consulta SQL (evitando el problema N+1).
+ *      3. Agrupa las preguntas en memoria por `idEncuesta` aplicando
+ *         `formatearFilaPregunta()` y ensambla cada encuesta con
+ *         `formatearFilaEncuesta()`.
+ *    - `getEncuestaById`: Busca una encuesta por `WHERE id = $1` (HTTP `404`
+ *      si no existe), carga sus preguntas ordenadas y las devuelve formateadas.
+ *    - `getAlertasConfig`: Devuelve los tipos de alerta activos en
+ *      `alertas_config` ordenados por `nivel ASC`.
+ *
+ * 3. DEPENDENCIAS Y LIBRERÍAS UTILIZADAS
+ *    - `express` (`Request`, `Response`): Manejo HTTP.
+ *
+ * 4. ¿CON QUÉ ARCHIVOS ESTÁ CONECTADO? (Entradas / Salidas)
+ *    - Entradas: Re-exportado por `../encuestasController.ts` y consumido en
+ *      `src/routes/encuestasRoutes.ts` y `src/index.ts`.
+ *    - Salidas: Consulta las tablas `encuestas`, `preguntas` y `alertas_config`
+ *      vía `../../config/db.js` y utiliza `../../services/encuestasMapperService.js`.
+ *
+ * 5. NOTAS CLAVE PARA NUEVOS DESARROLLADORES
+ *    - `getEncuestas` resuelve todas las encuestas y preguntas en solo 2
+ *      queries SQL en lugar de hacer 1 query por encuesta, garantizando baja
+ *      latencia incluso con múltiples campañas archivadas.
+ * ============================================================================
  */
 
 import type { Request, Response } from 'express'

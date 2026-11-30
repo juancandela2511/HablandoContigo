@@ -1,27 +1,65 @@
 # ============================================================================
-# DOCKERFILE BACKEND - HABLANDO CONTIGO
-# Contexto de build: ./backend
+# DOCKERFILE BACKEND — HABLANDO CONTIGO (docker/Dockerfile.backend)
+# ============================================================================
+# 1. ¿QUÉ ES Y QUÉ HACE?
+#    Receta de construcción de la imagen Docker de producción para el servidor
+#    Backend REST API (`hablandocontigo-server`). Empaqueta Node.js 22 sobre
+#    Alpine Linux, compila TypeScript a JavaScript nativo, conserva el catálogo
+#    semilla de preguntas y configura un chequeo de salud HTTP automático.
+#
+# 2. ¿CÓMO FUNCIONA PASO A PASO?
+#    - Paso 1: Parte de la imagen ligera `node:22-alpine` y define `/app` como
+#      directorio de trabajo.
+#    - Paso 2: Copia `package*.json` e instala todas las dependencias (`npm install`)
+#      aprovechando la caché de capas de Docker.
+#    - Paso 3: Copia el código fuente (`src/`, `tsconfig.json`) incluyendo el
+#      catálogo semilla `src/data/preguntas.json`.
+#    - Paso 4: Otorga permisos de ejecución (`chmod -R +x node_modules/.bin`)
+#      para evitar errores de permisos al clonar desde Windows hacia Linux.
+#    - Paso 5: Compila TypeScript (`npm run build` -> `dist/`) y elimina las
+#      dependencias de desarrollo (`npm prune --omit=dev`) para reducir tamaño.
+#    - Paso 6: Expone el puerto 3000, activa el `HEALTHCHECK` contra `/api/health`
+#      y arranca el servidor con `npm start` (`node dist/index.js`).
+#
+# 3. DEPENDENCIAS Y LIBRERÍAS UTILIZADAS
+#    - Imagen base: `node:22-alpine` (incluye `wget` para el healthcheck).
+#    - Herramientas de compilación: `typescript` (`tsc`) definidas en
+#      `backend/package.json`.
+#
+# 4. ¿CON QUÉ ARCHIVOS ESTÁ CONECTADO? (Entradas / Salidas)
+#    - Entradas: Invocado por `docker-compose.yml` con contexto `./backend`;
+#      lee `backend/package.json`, `backend/tsconfig.json` y `backend/src/**`.
+#    - Salidas: Genera `/app/dist/index.js` y levanta el contenedor
+#      `hablandocontigo_backend` escuchando en el puerto interno `3000`.
+#
+# 5. NOTAS CLAVE PARA NUEVOS DESARROLLADORES
+#    - El contexto de build en `docker-compose.yml` es `./backend`, por lo que
+#      este Dockerfile NO tiene acceso a `../frontend`. Por ello es indispensable
+#      mantener `backend/src/data/preguntas.json` dentro de `backend/`.
 # ============================================================================
 
 FROM node:22-alpine
 WORKDIR /app
 
-# Copia de dependencias e instalación limpia en contenedor Linux
+# Copia de manifiestos e instalación de dependencias
 COPY package*.json ./
 RUN npm install
 
-# Copia del código fuente (excluyendo node_modules por .dockerignore)
+# Copia del código fuente y catálogo semilla (src/data/preguntas.json)
 COPY . .
 
-# Asegurar permisos de ejecución en los binarios de node_modules/.bin (tsc, tsx, etc.)
+# Asegurar permisos de ejecución en los binarios de node_modules/.bin (tsc, tsx)
 RUN chmod -R +x node_modules/.bin
 
-# Compilación de TypeScript a JavaScript
-RUN npm run build
+# Compilación de TypeScript a JavaScript y limpieza de devDependencies
+RUN npm run build && npm prune --omit=dev
 
 EXPOSE 3000
 
 ENV PORT=3000
 ENV NODE_ENV=production
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget -qO- http://localhost:3000/api/health || exit 1
 
 CMD ["npm", "start"]

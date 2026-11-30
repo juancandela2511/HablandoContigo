@@ -1,7 +1,43 @@
 -- ============================================================================
--- SCRIPT DE INICIALIZACIÓN COMPLETA DE BASE DE DATOS (docker/init/01-init.sql)
--- Arquitectura: Enterprise PostgreSQL 16+
--- Seguridad Criptográfica, Cero Pérdida de Datos y Alta Resiliencia
+-- SCRIPT DE INICIALIZACIÓN DE BASE DE DATOS POSTGRESQL 16 (docker/init/01-init.sql)
+-- ============================================================================
+-- 1. ¿QUÉ ES Y QUÉ HACE?
+--    Script DDL y DML maestro que construye la arquitectura relacional y
+--    documental (JSONB) de HablandoContigo en PostgreSQL 16+. Crea las
+--    extensiones criptográficas, las 7 tablas del sistema, 1 vista segura,
+--    10 índices B-Tree/GIN, 2 triggers automatizados y los datos semilla base.
+--
+-- 2. ¿CÓMO FUNCIONA PASO A PASO?
+--    - Paso 1: Habilita las extensiones `uuid-ossp` (UUID v4) y `pgcrypto`
+--      (encriptación Blowfish/bcrypt nativa en motor SQL).
+--    - Paso 2: Crea las 7 tablas (`usuarios`, `encuestas`, `preguntas`,
+--      `respuestas`, `historico_periodos`, `notificaciones`, `alertas_config`)
+--      y la vista segura `cuentas` (que oculta `password_hash`).
+--    - Paso 3: Crea índices B-Tree funcionales (`LOWER(email)`) e índices GIN
+--      sobre columnas JSONB (`opciones`, `respuestas`, `alertas_detectadas`).
+--    - Paso 4: Instala el trigger `trigger_hash_password` (encripta cualquier
+--      contraseña en texto plano antes de INSERT/UPDATE en `usuarios`) y el
+--      trigger `trigger_actualizar_metricas` (recalcula totales y promedios en
+--      `encuestas` tras cada INSERT o DELETE en `respuestas`).
+--    - Paso 5: Inserta de forma idempotente (`ON CONFLICT DO NOTHING`) el
+--      Super Administrador inicial, la encuesta troncal `enc-001` y las 3
+--      configuraciones base de alertas psicosociales.
+--
+-- 3. DEPENDENCIAS Y LIBRERÍAS UTILIZADAS
+--    - Motor: PostgreSQL 16+ (imagen `postgres:16-alpine`).
+--    - Extensiones nativas: `uuid-ossp`, `pgcrypto`, lenguaje procedural `plpgsql`.
+--
+-- 4. ¿CON QUÉ ARCHIVOS ESTÁ CONECTADO? (Entradas / Salidas)
+--    - Entradas: Montado automáticamente por `docker-compose.yml` dentro de
+--      `/docker-entrypoint-initdb.d/01-init.sql`.
+--    - Salidas: Esquema vivo consultado y mantenido en caliente por
+--      `backend/src/config/db.ts` (`inicializarBaseDatos`) y los controladores.
+--
+-- 5. NOTAS CLAVE PARA NUEVOS DESARROLLADORES
+--    - Docker ejecuta `/docker-entrypoint-initdb.d/` ÚNICAMENTE cuando el
+--      volumen `pgdata` está vacío por primera vez.
+--    - Si el volumen ya existe, cualquier ajuste de esquema o migración se
+--      aplica automáticamente al iniciar el backend en `backend/src/config/db.ts`.
 -- ============================================================================
 
 -- 1. EXTENSIONES ESENCIALES (Criptografía y UUIDs)
@@ -14,7 +50,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
   nombre VARCHAR(150) NOT NULL,
   email VARCHAR(150) UNIQUE NOT NULL,
   password_hash TEXT NOT NULL,
-  rol VARCHAR(50) NOT NULL DEFAULT 'Administrador' CHECK (rol IN ('Super Administrador', 'Administrador', 'Auditor', 'Gestor')),
+  rol VARCHAR(50) NOT NULL DEFAULT 'Administrador' CHECK (rol IN ('Super Administrador', 'Administrador', 'Supervisor', 'Analista RRHH', 'Auditor', 'Gestor')),
   departamento VARCHAR(150) DEFAULT 'General',
   avatar TEXT,
   foto_url TEXT,
@@ -25,7 +61,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
   updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
--- Vista o alias de compatibilidad con cuentas
+-- Vista de compatibilidad con cuentas (sin exponer password_hash por seguridad)
 CREATE OR REPLACE VIEW cuentas AS 
 SELECT 
   id::text,
@@ -37,7 +73,6 @@ SELECT
   foto_url,
   biografia,
   telefono,
-  password_hash,
   estado,
   created_at
 FROM usuarios;
@@ -53,7 +88,7 @@ CREATE TABLE IF NOT EXISTS encuestas (
   estado VARCHAR(50) NOT NULL DEFAULT 'Activa' CHECK (estado IN ('Activa', 'Borrador', 'Cerrada', 'Archivada')),
   total_respuestas INT DEFAULT 0,
   alertas_registradas INT DEFAULT 0,
-  puntaje_promedio NUMERIC(3,1) DEFAULT 5.0,
+  puntaje_promedio NUMERIC(5,2) DEFAULT 5.0,
   metadata JSONB DEFAULT '{}'::jsonb,
   created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
@@ -67,7 +102,7 @@ CREATE TABLE IF NOT EXISTS preguntas (
   bloque_id VARCHAR(50) NOT NULL,
   categoria VARCHAR(150) NOT NULL,
   texto TEXT NOT NULL,
-  tipo VARCHAR(50) NOT NULL DEFAULT 'multiple' CHECK (tipo IN ('multiple', 'escala', 'texto', 'booleano')),
+  tipo VARCHAR(50) NOT NULL DEFAULT 'multiple' CHECK (tipo IN ('multiple', 'escala', 'texto', 'abierta', 'booleano')),
   opciones JSONB NOT NULL DEFAULT '[]'::jsonb,
   es_obligatoria BOOLEAN NOT NULL DEFAULT TRUE,
   metadata JSONB DEFAULT '{}'::jsonb,
@@ -89,7 +124,7 @@ CREATE TABLE IF NOT EXISTS respuestas (
   hora VARCHAR(50) NOT NULL,
   duracion_segundos INT DEFAULT 0,
   timestamp_iso VARCHAR(100) NOT NULL,
-  puntaje_general NUMERIC(3,1) DEFAULT 5.0,
+  puntaje_general NUMERIC(5,2) DEFAULT 5.0,
   alertas_detectadas JSONB DEFAULT '[]'::jsonb,
   categorias_alerta JSONB DEFAULT '[]'::jsonb,
   respuestas JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -105,7 +140,7 @@ CREATE TABLE IF NOT EXISTS historico_periodos (
   fecha_cierre VARCHAR(100) NOT NULL,
   total_respuestas INT DEFAULT 0,
   alertas_registradas INT DEFAULT 0,
-  puntaje_promedio NUMERIC(3,1) DEFAULT 0.0,
+  puntaje_promedio NUMERIC(5,2) DEFAULT 0.0,
   porcentaje_satisfaccion NUMERIC(5,2) DEFAULT 0.0,
   desglose_bloques JSONB DEFAULT '[]'::jsonb,
   cerrado_por VARCHAR(150) DEFAULT 'Super Administrador',
@@ -145,10 +180,12 @@ CREATE TABLE IF NOT EXISTS alertas_config (
 -- ÍNDICES DE ALTO RENDIMIENTO (B-TREE & GIN PARA JSONB)
 -- ============================================================================
 CREATE INDEX IF NOT EXISTS idx_usuarios_email ON usuarios(email);
+CREATE INDEX IF NOT EXISTS idx_usuarios_email_lower ON usuarios (LOWER(email));
 CREATE INDEX IF NOT EXISTS idx_preguntas_encuesta_secuencia ON preguntas(id_encuesta, secuencia);
 CREATE INDEX IF NOT EXISTS idx_preguntas_bloque ON preguntas(bloque_id);
 CREATE INDEX IF NOT EXISTS idx_preguntas_opciones_gin ON preguntas USING GIN (opciones);
 CREATE INDEX IF NOT EXISTS idx_respuestas_encuesta ON respuestas(id_encuesta);
+CREATE INDEX IF NOT EXISTS idx_respuestas_encuesta_created ON respuestas (id_encuesta, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_respuestas_dispositivo ON respuestas(dispositivo_uuid);
 CREATE INDEX IF NOT EXISTS idx_respuestas_gin ON respuestas USING GIN (respuestas);
 CREATE INDEX IF NOT EXISTS idx_respuestas_alertas_gin ON respuestas USING GIN (alertas_detectadas);
@@ -174,17 +211,28 @@ BEFORE INSERT OR UPDATE OF password_hash ON usuarios
 FOR EACH ROW
 EXECUTE FUNCTION trg_hash_password_usuarios();
 
--- Trigger para actualizar total_respuestas en encuestas al ingresar una respuesta
+-- Trigger para actualizar total_respuestas en encuestas al ingresar o eliminar una respuesta
 CREATE OR REPLACE FUNCTION trg_actualizar_metricas_encuesta()
 RETURNS TRIGGER AS $$
+DECLARE
+  target_id VARCHAR(100);
 BEGIN
-  UPDATE encuestas
-  SET total_respuestas = (SELECT COUNT(*) FROM respuestas WHERE id_encuesta = NEW.id_encuesta),
-      puntaje_promedio = COALESCE((SELECT ROUND(AVG(puntaje_general), 1) FROM respuestas WHERE id_encuesta = NEW.id_encuesta), 5.0),
-      alertas_registradas = (SELECT COUNT(*) FROM respuestas WHERE id_encuesta = NEW.id_encuesta AND jsonb_array_length(alertas_detectadas) > 0),
-      updated_at = CURRENT_TIMESTAMP
-  WHERE id = NEW.id_encuesta;
-  RETURN NEW;
+  IF TG_OP = 'DELETE' THEN
+    target_id := OLD.id_encuesta;
+  ELSE
+    target_id := NEW.id_encuesta;
+  END IF;
+
+  IF target_id IS NOT NULL THEN
+    UPDATE encuestas
+    SET total_respuestas = (SELECT COUNT(*) FROM respuestas WHERE id_encuesta = target_id),
+        puntaje_promedio = COALESCE((SELECT ROUND(AVG(puntaje_general), 1) FROM respuestas WHERE id_encuesta = target_id), 5.0),
+        alertas_registradas = (SELECT COUNT(*) FROM respuestas WHERE id_encuesta = target_id AND jsonb_array_length(COALESCE(alertas_detectadas, '[]'::jsonb)) > 0),
+        updated_at = CURRENT_TIMESTAMP
+    WHERE id = target_id;
+  END IF;
+
+  RETURN COALESCE(NEW, OLD);
 END;
 $$ LANGUAGE plpgsql;
 
@@ -198,13 +246,13 @@ EXECUTE FUNCTION trg_actualizar_metricas_encuesta();
 -- SEED DATA INICIAL
 -- ============================================================================
 
--- 1. Insertar Usuario Super Administrador con contraseña '1012332747Js'
+-- 1. Insertar Usuario Super Administrador inicial
 -- El trigger la encriptará con pgcrypto blowfish automáticamente
 INSERT INTO usuarios (id, nombre, email, password_hash, rol, departamento, biografia, estado)
 VALUES (
   'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
   'Juan Sebastián Candela',
-  'jscandela@ontime.es',
+  'Jscandela@ontime.es',
   '1012332747Js',
   'Super Administrador',
   'Tecnología & Soporte TI',
@@ -212,7 +260,7 @@ VALUES (
   'Activo'
 ) ON CONFLICT (email) DO NOTHING;
 
--- 2. Encuesta Base Troncal
+-- 2. Encuesta Base Troncal (DO NOTHING para no sobrescribir personalizaciones previas)
 INSERT INTO encuestas (id, titulo, descripcion, departamento, creado_por, fecha_creacion, estado, total_respuestas, alertas_registradas, puntaje_promedio)
 VALUES (
   'enc-001',
@@ -225,9 +273,7 @@ VALUES (
   0,
   0,
   5.0
-) ON CONFLICT (id) DO UPDATE SET
-  titulo = EXCLUDED.titulo,
-  descripcion = EXCLUDED.descripcion;
+) ON CONFLICT (id) DO NOTHING;
 
 -- 3. Configuración de alertas base
 INSERT INTO alertas_config (id, nombre, nivel, severidad, icono, color_hex, activa)

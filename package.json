@@ -5,10 +5,11 @@
   "description": "Plataforma de Clima Laboral y Bienestar Organizacional",
   "scripts": {
     "dev": "npm --prefix frontend run dev",
-    "dev:backend": "npm --prefix backend run dev",
+    "dev:backend": "docker compose up -d postgres-db ollama && npm --prefix backend run dev",
     "dev:frontend": "npm --prefix frontend run dev",
     "build:backend": "npm --prefix backend run build",
     "build:frontend": "npm --prefix frontend run build",
+    "docker:db": "docker compose up -d postgres-db ollama",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down"
   }

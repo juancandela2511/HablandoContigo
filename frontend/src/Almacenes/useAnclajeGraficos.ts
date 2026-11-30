@@ -1,11 +1,37 @@
 /**
  * ============================================================================
- * ALMACÉN DE ANCLAJE DE GRÁFICOS A PREGUNTAS (useAnclajeGraficos.ts)
+ * ALMACÉN DE ANCLAJE DE GRÁFICOS A PREGUNTAS (src/Almacenes/useAnclajeGraficos.ts)
  * ============================================================================
- * Gestiona de forma reactiva la lista de preguntas ancladas al Dashboard.
- * Soporta exclusivamente dos modalidades de visualización:
- * - 'barras': Gráfico de barras horizontales proporcionales.
- * - 'pastel': Gráfico circular tipo pastel / torta.
+ *
+ * ¿QUÉ ES Y QUÉ HACE?
+ * Gestiona de forma reactiva el listado de gráficos estadísticos anclados al
+ * Dashboard para cada una de las 32 preguntas oficiales de la encuesta y
+ * cualquier pregunta personalizada adicional. Soporta exclusivamente dos
+ * modalidades limpias de visualización:
+ * - `'barras'`: Gráfico de barras horizontales proporcionales.
+ * - `'pastel'`: Gráfico circular tipo pastel / torta.
+ *
+ * ¿CÓMO FUNCIONA?
+ * - Al iniciarse, `cargarAnclajes()` sincroniza el catálogo oficial de
+ *   `src/database/preguntas.json` con las preferencias guardadas por el
+ *   administrador en `localStorage` (`hablandocontigo_anclajes_graficos_v5`).
+ * - `actualizarOCrearGraficoParaPregunta()` permite cambiar en tiempo real entre
+ *   `'barras'` y `'pastel'` desde el Editor de Preguntas o el Dashboard.
+ * - `calcularDatosGrafico()` invoca `adaptarRespuestasAGrafico()` para computar
+ *   frecuencias, porcentajes y colores de cada segmento.
+ *
+ * DEPENDENCIAS:
+ * - `vue` (`ref`, `computed`)
+ * - `@/services/adaptadorRespuestasGraficos`
+ * - `@/database/preguntas.json`
+ * - `@/ia` (`PreguntaEncuesta`)
+ *
+ * CONEXIONES CON OTROS MÓDULOS:
+ * - Consumido por `DashboardView.vue`, `ProyectosView.vue` (Editor de Preguntas)
+ *   y `useCopilotoAdmin.ts` (sugerencias de gráficos anclados por IA).
+ *
+ * NOTAS PARA DESARROLLADORES:
+ * - Se exporta tanto `useAnclajeGraficos` como su alias `useGraficosAnclados`.
  */
 
 import { ref, computed } from 'vue'

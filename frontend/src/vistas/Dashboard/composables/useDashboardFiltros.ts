@@ -29,7 +29,11 @@ export function useDashboardFiltros(
   // Resetear encuestaFiltro al cambiar de modalidad seleccionando el primer proyecto disponible
   watch(modoDashboard, () => {
     const disponibles = encuestasDisponiblesSegunModo.value
-    encuestaFiltro.value = disponibles.length > 0 ? disponibles[0].id : ''
+    if (disponibles[0]) {
+      encuestaFiltro.value = disponibles[0].id
+    } else {
+      encuestaFiltro.value = ''
+    }
   })
 
   // Encuestas filtradas según la modalidad seleccionada

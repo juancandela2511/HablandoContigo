@@ -2,7 +2,39 @@
  * ============================================================================
  * CONTROLADOR DE CONSULTA DE RESPUESTAS Y MÉTRICAS (consultarRespuestasControlador.ts)
  * ============================================================================
- * Procesa la obtención de respuestas anónimas y las métricas resumidas por encuesta.
+ * 1. ¿QUÉ ES Y QUÉ HACE?
+ *    Atiende la lectura autenticada de todas las respuestas enviadas por los
+ *    colaboradores (`GET /api/respuestas`) y el cálculo rápido de indicadores
+ *    globales por encuesta (`GET /api/respuestas/metricas/:id_encuesta`).
+ *
+ * 2. ¿CÓMO FUNCIONA PASO A PASO?
+ *    - `getRespuestas`:
+ *      1. Construye la consulta SQL sobre la tabla `respuestas` proyectando
+ *         columnas en camelCase (`idRespuesta`, `idEncuesta`, `dispositivoUuid`,
+ *         `puntajeGeneral`, `alertasDetectadas`, `respuestas`, etc.).
+ *      2. Si se recibe `?idEncuesta=...`, filtra con `WHERE id_encuesta = $1`.
+ *      3. Ordena por `created_at DESC` (usando el índice compuesto
+ *         `idx_respuestas_encuesta_created`) y convierte `puntajeGeneral` y
+ *         `duracionSegundos` a `Number`.
+ *    - `getMetricasEncuesta`:
+ *      1. Verifica que la encuesta `:id_encuesta` exista en `encuestas`.
+ *      2. Calcula en tiempo real `COUNT(*)`, `AVG(puntaje_general)` y el total
+ *         de envíos con alertas (`jsonb_array_length(alertas_detectadas) > 0`).
+ *      3. Retorna totales, promedio y `porcentajeSatisfaccion` en escala 0-100%.
+ *
+ * 3. DEPENDENCIAS Y LIBRERÍAS UTILIZADAS
+ *    - `express` (`Request`, `Response`): Manejo HTTP.
+ *
+ * 4. ¿CON QUÉ ARCHIVOS ESTÁ CONECTADO? (Entradas / Salidas)
+ *    - Entradas: Re-exportado por `../respuestasController.ts` y montado en
+ *      `src/routes/respuestasRoutes.ts`.
+ *    - Salidas: Consulta las tablas `respuestas` y `encuestas` mediante
+ *      `../../config/db.js`.
+ *
+ * 5. NOTAS CLAVE PARA NUEVOS DESARROLLADORES
+ *    - `GET /api/respuestas` está protegido por `verificarToken` en
+ *      `respuestasRoutes.ts` porque incluye metadatos de auditoría del equipo.
+ * ============================================================================
  */
 
 import { Request, Response } from 'express'

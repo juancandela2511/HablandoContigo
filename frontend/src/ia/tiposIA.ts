@@ -51,7 +51,7 @@ export interface PreguntaEncuesta {
   solicitarPorQueSiNegativo?: boolean
   deteccionQuejas?: boolean
   comentariosHabilitados?: boolean
-  modoPresentacion?: 'click' | 'rompecabezas' | 'deslizador_emocional' | 'deslizador_tiempo' | 'juego_gusanito' | 'semaforo' | 'termometro' | 'palanca_sino' | 'tarjetas'
+  modoPresentacion?: 'click' | 'botones' | 'rompecabezas' | 'deslizador_emocional' | 'deslizador_tiempo' | 'slider-horizontal' | 'juego_gusanito' | 'semaforo' | 'termometro' | 'palanca_sino' | 'palanca-sino' | 'tarjetas'
   imagenRompecabezas?: string
   imagen?: string
   maxAnos?: number

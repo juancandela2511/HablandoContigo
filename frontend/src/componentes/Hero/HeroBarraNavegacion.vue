@@ -72,7 +72,7 @@ const { estaAutenticado } = useAutenticacion()
         >
           Responder Encuesta
         </button>
-        <router-link to="/dashboard" class="hover:text-slate-900 dark:hover:text-white transition-colors flex items-center gap-1">
+        <router-link to="/portal-anonimo" class="hover:text-slate-900 dark:hover:text-white transition-colors flex items-center gap-1">
           <Lock class="w-3.5 h-3.5 text-emerald-500" />
           Portal Anónimo
         </router-link>

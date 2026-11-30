@@ -1,9 +1,36 @@
 /**
  * ============================================================================
- * ALMACÉN DE TIPOS DE ALERTAS PERSONALIZADOS Y NIVELES (useTiposAlertas.ts)
+ * ALMACÉN DE TIPOS DE ALERTAS PERSONALIZADOS Y NIVELES (src/Almacenes/useTiposAlertas.ts)
  * ============================================================================
- * Gestiona las 11 alertas principales del sistema y permite crear nuevas alertas,
- * diferenciando con precisión entre Acoso Sexual y Molestias/Fastidio Cotidiano.
+ *
+ * ¿QUÉ ES Y QUÉ HACE?
+ * Gestiona el catálogo reactivo de las 11 alertas psicosociales principales del
+ * sistema (organizadas en 4 niveles de prioridad/severidad) y permite crear,
+ * editar, activar/desactivar o clasificar nuevas alertas personalizadas,
+ * diferenciando con precisión quirúrgica entre Acoso Sexual (Nivel 1 Crítica) y
+ * Molestias/Fastidio Cotidiano.
+ *
+ * ¿CÓMO FUNCIONA?
+ * - Carga las 11 alertas base desde `TIPOS_ALERTAS_CATALOGO` y las fusiona con
+ *   las personalizaciones guardadas en `localStorage`
+ *   (`hablandocontigo_tipos_alertas_11_principales_v2`), purgando claves obsoletas.
+ * - `clasificarYEncasillarTexto()` evalúa respuestas abiertas y puntajes Likert
+ *   bajos (`<= 2`) cruzando `esTextoAcosoSexual()`, palabras clave y el mapa
+ *   `MAPA_PREGUNTA_A_ALERTA`.
+ *
+ * DEPENDENCIAS:
+ * - `vue` (`ref`, `computed`)
+ * - `@/Almacenes/useToast`
+ * - `./catalogoAlertasPrincipales` y `./alertas/tiposAlertasPersonalizadas`
+ *
+ * CONEXIONES CON OTROS MÓDULOS:
+ * - Consumido por `useNotificaciones.ts`, `useDashboardStats.ts`,
+ *   `useCopilotoAdmin.ts`, `analizadorAlertasPorPersona.ts` y la pestaña de
+ *   Alertas del Dashboard.
+ *
+ * NOTAS PARA DESARROLLADORES:
+ * - `restablecerValoresPorDefecto()` permite restaurar en cualquier momento las
+ *   11 alertas oficiales de `catalogoAlertasPrincipales.ts`.
  */
 
 import { ref, computed } from 'vue'

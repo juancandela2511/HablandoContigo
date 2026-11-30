@@ -1,9 +1,43 @@
 /**
  * ============================================================================
- * SERVICIO CONSOLIDADOR DE DASHBOARD (backend/src/services/dashboardService.ts)
+ * SERVICIO CONSOLIDADOR DE MÉTRICAS DEL DASHBOARD (services/dashboardService.ts)
  * ============================================================================
- * Centraliza la consulta a PostgreSQL y coordina los submódulos de cálculo
- * de clima, eNPS, retención y radar organizacional en español.
+ * 1. ¿QUÉ ES Y QUÉ HACE?
+ *    Centraliza la extracción de respuestas reales desde PostgreSQL para un
+ *    proyecto (`idEncuesta`) y departamento opcional, orquestando los motores
+ *    de cálculo de Clima Laboral, eNPS, Retención/Antigüedad, Radar de 6 ejes,
+ *    Alertas de Convivencia y el Top 3 de preguntas con mayor malestar.
+ *
+ * 2. ¿CÓMO FUNCIONA PASO A PASO?
+ *    - Paso 1: Consulta la tabla `respuestas` filtrando por `id_encuesta = $1`
+ *      y, si se especifica un `departamento` distinto de `'General'`/`'Todos'`,
+ *      filtra con `LIKE` sobre `cuenta_usuario_pc`, `respuestas::text` y `ubicacion::text`.
+ *    - Paso 2: Si hay `0` respuestas, devuelve `generarEstadoVacio(idEncuesta)`
+ *      con todos los indicadores en `0` (sin inventar datos de relleno).
+ *    - Paso 3: Invoca `procesarClimaYEnps(registros)` para obtener el puntaje
+ *      promedio (1 a 5), el porcentaje de clima (0 a 100%) y el desglose eNPS.
+ *    - Paso 4: Invoca `procesarRetencionYRadar(registros, porcentajeClimaLaboral)`
+ *      para calcular antigüedad, los 6 ejes del radar y áreas con conflicto.
+ *    - Paso 5: Agrupa las calificaciones reales por `idPregunta`, calcula su
+ *      promedio, porcentaje de riesgo y porcentaje favorable, extrae hasta 3
+ *      citas reales de comentarios con puntaje `<= 3.0` y selecciona las 3
+ *      preguntas con menor promedio (`preguntasMayorMalestar`).
+ *
+ * 3. DEPENDENCIAS Y LIBRERÍAS UTILIZADAS
+ *    - `../config/db.js` (`pool`): Ejecución de consultas SQL en PostgreSQL.
+ *    - `./dashboard/tiposMetricas.js`, `./dashboard/calculadorClimaEnps.js`,
+ *      `./dashboard/calculadorRetencionRadar.js`.
+ *
+ * 4. ¿CON QUÉ ARCHIVOS ESTÁ CONECTADO? (Entradas / Salidas)
+ *    - Entradas: Invocado por `backend/src/controllers/dashboardController.ts`
+ *      (`getDashboardStats` y `getDashboardRetencion`).
+ *    - Salidas: Retorna una promesa con `MetricasConsolidadasDashboard`.
+ *
+ * 5. NOTAS CLAVE PARA NUEVOS DESARROLLADORES
+ *    - Este servicio NUNCA devuelve preguntas ni citas hardcodeadas: si nadie
+ *      ha respondido o dejado comentarios en preguntas bajas, `citasDestacadas`
+ *      y `preguntasMayorMalestar` reflejan únicamente la evidencia real en BD.
+ * ============================================================================
  */
 
 import { pool } from '../config/db.js'
@@ -61,7 +95,7 @@ export class DashboardService {
     const { antiguedadYRetencion, dimensionesRadar, personasProblemaResumen } =
       procesarRetencionYRadar(registros, porcentajeClimaLaboral)
 
-    // 3. Cálculo dinámico de preguntas con mayor malestar organizacional (basado en respuestas reales)
+    // 3. Cálculo dinámico de preguntas con mayor malestar organizacional (basado únicamente en respuestas reales)
     const estadisticasPreguntas: Record<string, {
       idPregunta: string
       pregunta: string
@@ -100,8 +134,8 @@ export class DashboardService {
             if (val <= 2.5 || item.esAlerta) estadisticasPreguntas[idP].riesgos++
             if (val >= 4.0) estadisticasPreguntas[idP].favorables++
 
-            const comentarioLimpio = String(item.comentario || item.respuesta || '').trim()
-            if (comentarioLimpio.length > 15 && val <= 3.0 && estadisticasPreguntas[idP].citas.length < 3) {
+            const comentarioLimpio = String(item.comentario || '').trim()
+            if (comentarioLimpio.length > 5 && val <= 3.0 && estadisticasPreguntas[idP].citas.length < 3) {
               estadisticasPreguntas[idP].citas.push(comentarioLimpio)
             }
           }
@@ -120,42 +154,12 @@ export class DashboardService {
           promedio: prom,
           porcentajeRiesgo: Math.round((p.riesgos / p.conteo) * 100),
           porcentajeFavorable: Math.round((p.favorables / p.conteo) * 100),
-          citasDestacadas: p.citas.length > 0 ? p.citas : [
-            'Los colaboradores sugieren mayor seguimiento y revisión en este aspecto.',
-            'Oportunidad para ajustar procesos operativos y retroalimentación continua.'
-          ]
+          citasDestacadas: p.citas
         }
       })
-      .sort((a, b) => a.promedio - b.promedio) // Orden ascendente: las de menor puntaje (mayor malestar) primero
+      .sort((a, b) => a.promedio - b.promedio)
 
-    const preguntasMayorMalestar = listaPreguntasCalculadas.length > 0
-      ? listaPreguntasCalculadas.slice(0, 3)
-      : [
-        {
-          idPregunta: 'p-carga-estres',
-          pregunta: '¿Sientes que los plazos de entrega y la carga de tareas te generan estrés en tu jornada?',
-          categoria: 'Carga Laboral y Bienestar',
-          promedio: 3.1,
-          porcentajeRiesgo: 38,
-          porcentajeFavorable: 52,
-          citasDestacadas: [
-            'En días de cierre la presión se acumula y se requieren horas adicionales.',
-            'A veces las prioridades cambian muy rápido sin ajuste de tiempos.'
-          ]
-        },
-        {
-          idPregunta: 'p-retroalimentacion',
-          pregunta: '¿Recibes retroalimentación constructiva y oportuna por parte de tu líder directo?',
-          categoria: 'Liderazgo y Comunicación',
-          promedio: 3.4,
-          porcentajeRiesgo: 28,
-          porcentajeFavorable: 64,
-          citasDestacadas: [
-            'Nos gustaría tener reuniones 1 a 1 más frecuentes para revisar avances.',
-            'La retroalimentación llega cuando ya ocurrió el problema en vez de prevenirlo.'
-          ]
-        }
-      ]
+    const preguntasMayorMalestar = listaPreguntasCalculadas.slice(0, 3)
 
     return {
       idEncuesta,

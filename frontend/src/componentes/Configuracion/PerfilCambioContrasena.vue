@@ -48,7 +48,7 @@ const manejarSubmit = async () => {
     return
   }
   procesando.value = true
-  const res = await cambiarContrasena(nuevaContrasena.value)
+  const res = await cambiarContrasena(nuevaContrasena.value, contrasenaActual.value)
   procesando.value = false
   if (res.ok) {
     contrasenaActual.value = ''

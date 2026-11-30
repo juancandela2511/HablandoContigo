@@ -25,13 +25,18 @@ import {
 
 const API_URL = obtenerApiBaseUrl()
 
+function obtenerHeadersAuth(incluirJson = true): Record<string, string> {
+  const token = typeof window !== 'undefined'
+    ? (localStorage.getItem('hablandocontigo_auth_token') || localStorage.getItem('hablandocontigo_auth_token_jwt'))
+    : null
+  const headers: Record<string, string> = incluirJson ? { 'Content-Type': 'application/json' } : {}
+  if (token) headers['Authorization'] = `Bearer ${token}`
+  return headers
+}
+
 export async function sincronizarProyectoEnBackend(encuesta: Encuesta): Promise<boolean> {
   try {
-    const token = typeof window !== 'undefined'
-      ? (localStorage.getItem('hablandocontigo_auth_token') || localStorage.getItem('hablandocontigo_auth_token_jwt'))
-      : null
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-    if (token) headers['Authorization'] = `Bearer ${token}`
+    const headers = obtenerHeadersAuth(true)
 
     const res = await fetch(`${API_URL}/encuestas/${encuesta.id}`, {
       method: 'PUT',
@@ -68,7 +73,10 @@ export async function sincronizarProyectoEnBackend(encuesta: Encuesta): Promise<
 
 export async function eliminarProyectoEnBackend(id: string): Promise<boolean> {
   try {
-    const res = await fetch(`${API_URL}/encuestas/${id}`, { method: 'DELETE' })
+    const res = await fetch(`${API_URL}/encuestas/${id}`, {
+      method: 'DELETE',
+      headers: obtenerHeadersAuth()
+    })
     return res.ok
   } catch {
     return false
@@ -103,28 +111,31 @@ export async function cargarEncuestasUnificadas(encuestasEnMemoria: Encuesta[] =
         const normalizadasBackend: Encuesta[] = dataBackend.map((enc: any) => {
           const localMatch = mapaLocal.get(enc.id)
           const encMeta = typeof enc.metadata === 'string' ? JSON.parse(enc.metadata) : (enc.metadata || {})
-          const estadoReal = localMatch?.estado || encMeta.estadoFrontend || (enc.estado === 'Cerrada' ? 'Finalizada' : enc.estado) || 'Activa'
+          const estadoReal = encMeta.estadoFrontend || (enc.estado === 'Cerrada' ? 'Finalizada' : enc.estado) || localMatch?.estado || 'Activa'
+          const preguntasFuente = (Array.isArray(enc.preguntas) && enc.preguntas.length > 0)
+            ? enc.preguntas
+            : ((localMatch?.preguntas && localMatch.preguntas.length > 0) ? localMatch.preguntas : (preguntasJson as any[]))
 
           return {
             ...enc,
-            titulo: enc.id === 'enc-001' ? TITULO_ENCUESTA_CLIMA_INTEGRAL : (localMatch?.titulo || enc.titulo),
-            descripcion: enc.id === 'enc-001' ? DESCRIPCION_ENCUESTA_CLIMA_INTEGRAL : (localMatch?.descripcion || enc.descripcion),
-            departamento: localMatch?.departamento || enc.departamento,
+            titulo: enc.id === 'enc-001' ? (enc.titulo || TITULO_ENCUESTA_CLIMA_INTEGRAL) : (enc.titulo || localMatch?.titulo),
+            descripcion: enc.id === 'enc-001' ? (enc.descripcion || DESCRIPCION_ENCUESTA_CLIMA_INTEGRAL) : (enc.descripcion || localMatch?.descripcion),
+            departamento: enc.departamento || localMatch?.departamento,
             estado: estadoReal,
-            fechaCreacion: localMatch?.fechaCreacion || encMeta.fechaCreacion || enc.fechaCreacion,
-            fechaFinalizacion: localMatch?.fechaFinalizacion ?? encMeta.fechaFinalizacion ?? enc.fechaFinalizacion,
-            fechaFinalizacionISO: localMatch?.fechaFinalizacionISO ?? encMeta.fechaFinalizacionISO ?? enc.fechaFinalizacionISO,
-            limiteReversionISO: localMatch?.limiteReversionISO ?? encMeta.limiteReversionISO ?? enc.limiteReversionISO,
-            porcentajeClimaFinal: localMatch?.porcentajeClimaFinal ?? encMeta.porcentajeClimaFinal ?? enc.porcentajeClimaFinal,
-            anioCierre: localMatch?.anioCierre ?? encMeta.anioCierre ?? enc.anioCierre,
-            idProyectoOrigen: localMatch?.idProyectoOrigen ?? encMeta.idProyectoOrigen ?? enc.idProyectoOrigen,
-            respuestasArchivadas: localMatch?.respuestasArchivadas ?? encMeta.respuestasArchivadas ?? enc.respuestasArchivadas,
-            bloques: (localMatch?.bloques && localMatch.bloques.length > 0)
-              ? localMatch.bloques
-              : (Array.isArray(enc.bloques) && enc.bloques.length >= 8 ? enc.bloques : bloquesJson),
+            fechaCreacion: encMeta.fechaCreacion || enc.fechaCreacion || localMatch?.fechaCreacion,
+            fechaFinalizacion: encMeta.fechaFinalizacion ?? enc.fechaFinalizacion ?? localMatch?.fechaFinalizacion,
+            fechaFinalizacionISO: encMeta.fechaFinalizacionISO ?? enc.fechaFinalizacionISO ?? localMatch?.fechaFinalizacionISO,
+            limiteReversionISO: encMeta.limiteReversionISO ?? enc.limiteReversionISO ?? localMatch?.limiteReversionISO,
+            porcentajeClimaFinal: encMeta.porcentajeClimaFinal ?? enc.porcentajeClimaFinal ?? localMatch?.porcentajeClimaFinal,
+            anioCierre: encMeta.anioCierre ?? enc.anioCierre ?? localMatch?.anioCierre,
+            idProyectoOrigen: encMeta.idProyectoOrigen ?? enc.idProyectoOrigen ?? localMatch?.idProyectoOrigen,
+            respuestasArchivadas: encMeta.respuestasArchivadas ?? enc.respuestasArchivadas ?? localMatch?.respuestasArchivadas,
+            bloques: (Array.isArray(enc.bloques) && enc.bloques.length > 0)
+              ? enc.bloques
+              : ((localMatch?.bloques && localMatch.bloques.length > 0) ? localMatch.bloques : bloquesJson),
             preguntas: enc.id === 'enc-001'
-              ? fusionarPreguntasConConfiguracion((localMatch?.preguntas && localMatch.preguntas.length > 0) ? localMatch.preguntas : enc.preguntas)
-              : ((localMatch?.preguntas && localMatch.preguntas.length > 0) ? localMatch.preguntas : (Array.isArray(enc.preguntas) && enc.preguntas.length > 0 ? enc.preguntas : (preguntasJson as any[])))
+              ? fusionarPreguntasConConfiguracion(preguntasFuente)
+              : preguntasFuente
           }
         })
 

@@ -1,9 +1,44 @@
 /**
  * ============================================================================
- * GENERADOR DE SUGERENCIAS DEL COPILOTO OLLAMA (generadorSugerenciasIA.ts)
+ * GENERADOR DE SUGERENCIAS DEL COPILOTO OLLAMA (asistenteIA/generadorSugerenciasIA.ts)
  * ============================================================================
- * Analiza las preguntas activas, alertas existentes y gráficos anclados para
- * sugerir nuevas alertas, gráficos por anclar y mejoras psicométricas.
+ * 1. ¿QUÉ ES Y QUÉ HACE?
+ *    Analiza el cuestionario activo, las alertas ya configuradas y los gráficos
+ *    actualmente anclados en el Dashboard para generar recomendaciones
+ *    inteligentes en tres frentes:
+ *    1) Nuevas alertas psicosociales por crear (`sugerenciasAlertas`).
+ *    2) Indicadores clave recomendados para anclar (`sugerenciasGraficos`).
+ *    3) Reformulaciones simples y directas de preguntas (`sugerenciasPreguntas`).
+ *
+ * 2. ¿CÓMO FUNCIONA PASO A PASO?
+ *    - Paso 1: Construye primero las sugerencias base deterministas
+ *      (`alertasFallback`, `graficosFallback`, `preguntasFallback`) filtrando
+ *      las alertas y gráficos que el administrador ya tiene creados.
+ *    - Paso 2: Arma un prompt estructurado con hasta 8 preguntas del proyecto
+ *      y realiza una petición `POST` a `${OLLAMA_HOST}/api/generate` con
+ *      `format: 'json'` y timeout de 9 segundos.
+ *    - Paso 3: Si Ollama responde un JSON válido, extrae y normaliza
+ *      `sugerenciasAlertas`, `graficosRecomendados` y `sugerenciasPreguntas`
+ *      provenientes del LLM, retornando `origenMotor: "Ollama Docker (<modelo>)"`.
+ *    - Paso 4: Si Ollama no está disponible o expira el timeout, retorna de
+ *      inmediato las sugerencias deterministas etiquetando
+ *      `origenMotor: "Motor Heurístico Local (Respaldo)"`.
+ *
+ * 3. DEPENDENCIAS Y LIBRERÍAS UTILIZADAS
+ *    - `fetch` y `AbortSignal.timeout` (nativos de Node.js 22+).
+ *    - `./tiposAsistente.js` (contratos TypeScript de salida).
+ *
+ * 4. ¿CON QUÉ ARCHIVOS ESTÁ CONECTADO? (Entradas / Salidas)
+ *    - Entradas: Invocado por `postSugerenciasAdmin` en
+ *      `backend/src/asistenteIA/asistenteController.ts`.
+ *    - Salidas: Retorna `Promise<RespuestaSugerenciasAdminIA>` consumida por el
+ *      copiloto administrativo (`CopilotoAdminFlotante.vue` y tarjetas de sugerencias).
+ *
+ * 5. NOTAS CLAVE PARA NUEVOS DESARROLLADORES
+ *    - Los tipos de gráfico permitidos en `sugerenciasGraficos` se validan
+ *      contra la lista `['barras', 'pastel', 'lineas', 'area', 'radar']` para
+ *      evitar errores de renderizado en los componentes gráficos del Frontend.
+ * ============================================================================
  */
 
 import type {
@@ -12,10 +47,9 @@ import type {
   SugerenciaGraficoAncladoIA,
   SugerenciaCambioPreguntaIA
 } from './tiposAsistente.js'
+import { consultarOllamaJson, MODELO_DEFECTO } from '../services/ia/clienteOllama.js'
 
-const rawHost = process.env.OLLAMA_HOST || process.env.OLLAMA_BASE_URL || 'http://localhost:11434'
-const OLLAMA_HOST = rawHost.replace(/\/+$/, '')
-const MODELO_OLLAMA = process.env.OLLAMA_MODEL || 'llama3'
+const MODELO_OLLAMA = MODELO_DEFECTO
 
 export async function generarSugerenciasAdminConOllama(payload: {
   preguntas?: Array<{ id: string; texto: string; categoria?: string; tipo?: string }>
@@ -27,7 +61,7 @@ export async function generarSugerenciasAdminConOllama(payload: {
   const alertasActuales = (payload.alertasExistentes || []).map(a => a.toLowerCase())
   const ancladosIds = new Set(payload.graficosAncladosIds || [])
 
-  // 1. Construir base de sugerencias inteligentes deterministas (Data-Driven)
+  // 1. Construir base de sugerencias inteligentes deterministas (Respaldo)
   const alertasFallback = construirAlertasSugeridas(alertasActuales)
   const graficosFallback = construirGraficosSugeridos(preguntas, ancladosIds)
   const preguntasFallback = construirMejorasPreguntas(preguntas)
@@ -63,23 +97,25 @@ Genera sugerencias en JSON estricto con esta estructura:
       "idPregunta": "ID exacto de una pregunta de la lista",
       "categoria": "Categoría",
       "textoActual": "Texto original",
-      "textoSugerido": "Pregunta ultra simple y directa (ej: 'Del 1 al 5, teniendo en cuenta que 1 es Mal y 5 es Excelente, ¿qué tan bien te trata tu jefe directo?' o '¿Qué tan bien te sientes con tu carga de trabajo? (Muy mal / Mal / Regular / Bien / Muy bien)')",
+      "textoSugerido": "Pregunta ultra simple y directa",
       "justificacionPsicometrica": "Simplifica el lenguaje para que sea muy fácil y rápido de entender y responder con precisión"
+    }
+  ],
+  "graficosRecomendados": [
+    {
+      "id": "sug-graf-1",
+      "idPregunta": "ID exacto de una pregunta de la lista",
+      "textoPregunta": "Texto de la pregunta",
+      "tituloSugerido": "Título corto del indicador",
+      "tipoGrafico": "barras",
+      "razonAnclaje": "Razón analítica para anclar este gráfico"
     }
   ]
 }`
 
-    const resp = await fetch(`${OLLAMA_HOST}/api/generate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: MODELO_OLLAMA, prompt, stream: false, format: 'json' }),
-      signal: AbortSignal.timeout(9000)
-    })
+    const parsed = await consultarOllamaJson(prompt, 9000)
 
-    if (resp.ok) {
-      const data: any = await resp.json()
-      const parsed = JSON.parse(data.response || '{}')
-
+    if (parsed && typeof parsed === 'object') {
       const alertasIA: SugerenciaAlertaIA[] = Array.isArray(parsed.sugerenciasAlertas) && parsed.sugerenciasAlertas.length > 0
         ? parsed.sugerenciasAlertas.slice(0, 2).map((a: any, i: number) => ({
             id: a.id || `ollama-alerta-${Date.now()}-${i}`,
@@ -94,19 +130,45 @@ Genera sugerencias en JSON estricto con esta estructura:
           }))
         : alertasFallback
 
+      const rawGraficosIA = Array.isArray(parsed.graficosRecomendados) && parsed.graficosRecomendados.length > 0
+        ? parsed.graficosRecomendados
+        : (Array.isArray(parsed.sugerenciasGraficos) ? parsed.sugerenciasGraficos : [])
+
+      const graficosIA: SugerenciaGraficoAncladoIA[] = rawGraficosIA.length > 0
+        ? rawGraficosIA.slice(0, 3).map((g: any, i: number) => ({
+            id: g.id || `ollama-graf-${Date.now()}-${i}`,
+            idPregunta: g.idPregunta || graficosFallback[i]?.idPregunta || preguntas[i]?.id || 'b2-p3-gusto',
+            textoPregunta: g.textoPregunta || graficosFallback[i]?.textoPregunta || preguntas[i]?.texto || 'Indicador de Clima',
+            tituloSugerido: g.tituloSugerido || `Indicador IA #${i + 1}`,
+            tipoGrafico: (['barras', 'pastel', 'lineas', 'area', 'radar'].includes(g.tipoGrafico) ? g.tipoGrafico : 'barras') as any,
+            razonAnclaje: g.razonAnclaje || 'Recomendado por Ollama para monitoreo ejecutivo.'
+          }))
+        : graficosFallback
+
+      const preguntasIA: SugerenciaCambioPreguntaIA[] = Array.isArray(parsed.sugerenciasPreguntas) && parsed.sugerenciasPreguntas.length > 0
+        ? parsed.sugerenciasPreguntas.slice(0, 3).map((p: any, i: number) => ({
+            id: p.id || `ollama-preg-${Date.now()}-${i}`,
+            idPregunta: p.idPregunta || preguntasFallback[i]?.idPregunta || preguntas[i]?.id || 'b2-p3-gusto',
+            categoria: p.categoria || preguntasFallback[i]?.categoria || 'Clima Organizacional',
+            textoActual: p.textoActual || preguntasFallback[i]?.textoActual || preguntas[i]?.texto || '',
+            textoSugerido: p.textoSugerido || preguntasFallback[i]?.textoSugerido || '',
+            justificacionPsicometrica: p.justificacionPsicometrica || 'Optimización psicométrica sugerida por Ollama.'
+          })).filter((p: SugerenciaCambioPreguntaIA) => Boolean(p.textoSugerido))
+        : preguntasFallback
+
       return {
         origenMotor: `Ollama Docker (${MODELO_OLLAMA})`,
         sugerenciasAlertas: alertasIA,
-        sugerenciasGraficos: graficosFallback,
-        sugerenciasPreguntas: preguntasFallback
+        sugerenciasGraficos: graficosIA,
+        sugerenciasPreguntas: preguntasIA.length > 0 ? preguntasIA : preguntasFallback
       }
     }
   } catch {
-    // Continúa con las sugerencias calibradas de respaldo si el contenedor está procesando otra tarea
+    // Continúa con las sugerencias calibradas de respaldo si el contenedor Ollama no está disponible
   }
 
   return {
-    origenMotor: `Motor Analítico Ollama (${MODELO_OLLAMA})`,
+    origenMotor: 'Motor Heurístico Local (Respaldo)',
     sugerenciasAlertas: alertasFallback,
     sugerenciasGraficos: graficosFallback,
     sugerenciasPreguntas: preguntasFallback

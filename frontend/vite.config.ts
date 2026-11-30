@@ -1,3 +1,43 @@
+/**
+ * ============================================================================
+ * CONFIGURACIÓN DEL SERVIDOR Y EMPAQUETADOR VITE 8 (frontend/vite.config.ts)
+ * ============================================================================
+ *
+ * ¿QUÉ ES Y QUÉ HACE?
+ * Define la configuración principal del entorno de compilación y servidor de
+ * desarrollo Vite 8 para el frontend Vue 3.5 de HablandoContigo.
+ *
+ * ¿CÓMO FUNCIONA?
+ * - Levanta el servidor de desarrollo en el puerto 5173 (`server.port: 5173`).
+ * - Configura un proxy inverso para la ruta `/api` hacia `http://127.0.0.1:3001`
+ *   con manejo resiliente de errores `ECONNREFUSED` (devuelve un JSON HTTP 503
+ *   limpio cuando el backend local está apagado).
+ * - Registra los plugins de Vue 3, Vue DevTools (solo fuera de producción) y
+ *   Tailwind CSS v4.
+ * - Define el alias `@` apuntando a `./src`.
+ * - En `build.rollupOptions.output.manualChunks`, separa las librerías pesadas
+ *   (`three`, `lucide-vue-next`, `d3-geo`, `vue-router`, `vue`) en chunks
+ *   dedicados compatibles con el motor Rolldown de Vite 8.
+ *
+ * DEPENDENCIAS:
+ * - `node:url` (`fileURLToPath`, `URL`)
+ * - `vite` (`defineConfig`)
+ * - `@vitejs/plugin-vue`
+ * - `vite-plugin-vue-devtools`
+ * - `@tailwindcss/vite`
+ *
+ * CONEXIONES CON OTROS MÓDULOS:
+ * - Redirige todas las llamadas de `src/services/api.ts` (`/api/*`) hacia el
+ *   servidor Express local en el puerto 3001.
+ * - Resuelve todas las importaciones `@/...` utilizadas en `src/`.
+ *
+ * NOTAS PARA DESARROLLADORES:
+ * - Al clonar el proyecto, si el backend local corre en un puerto distinto al
+ *   3001, actualiza `server.proxy['/api'].target` o define `VITE_API_URL` en `.env`.
+ * - En Vite 8 (Rolldown), `manualChunks` debe mantenerse como función `(id: string)`
+ *   y nunca como objeto estático.
+ */
+
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'

@@ -29,105 +29,89 @@ export interface DefinicionCategoriaEstudio {
  */
 export const CATALOGO_CATEGORIAS_ESTUDIO: DefinicionCategoriaEstudio[] = [
   {
-    categoria: 'Sistemas',
+    categoria: 'Tecnología, Sistemas, Software y Datos',
     palabrasClave: [
-      'sistemas', 'ingenieria de sistemas', 'ing sistemas', 'ing de sistemas',
-      'informatica', 'computacion', 'redes', 'telecomunicaciones', 'ciberseguridad',
-      'infraestructura', 'soporte ti', 'tecnologia en sistemas'
+      'sistemas', 'software', 'data', 'datos', 'adso', 'programacion', 'programador',
+      'desarrollo', 'desarrollador', 'informatica', 'computacion', 'redes',
+      'telecomunicaciones', 'ciberseguridad', 'analitica', 'analytics', 'bi',
+      'inteligencia artificial', 'ia', 'web', 'fullstack', 'ti', 'soporte',
+      'electronica', 'mecatronica', 'telematica'
     ],
-    habilidades: ['Ingeniería de Sistemas', 'Infraestructura & Redes', 'Soporte TI', 'Ciberseguridad'],
-    usoRecomendado: 'Punto fuerte en arquitectura tecnológica, soporte y administración de sistemas.',
+    habilidades: ['Desarrollo de Software & Sistemas', 'Analítica de Datos & IA', 'Infraestructura & Soporte TI'],
+    usoRecomendado: 'Rama tecnológica ideal para automatización, desarrollo de sistemas, soporte TI y analítica de datos.',
     color: '#2563eb'
   },
   {
-    categoria: 'Software',
-    palabrasClave: [
-      'software', 'ingenieria de software', 'adso', 'programacion', 'desarrollo',
-      'desarrollador', 'web', 'fullstack', 'backend', 'frontend', 'analisis y desarrollo',
-      'aplicaciones', 'apps', 'coding'
-    ],
-    habilidades: ['Desarrollo de Software', 'Automatización de Procesos', 'Arquitectura Web & Apps'],
-    usoRecomendado: 'Ideal para liderar el desarrollo de aplicaciones internas y automatización.',
-    color: '#4f46e5'
-  },
-  {
-    categoria: 'Data',
-    palabrasClave: [
-      'data', 'datos', 'ciencia de datos', 'ingenieria en data', 'big data',
-      'analitica', 'analytics', 'business intelligence', 'bi', 'estadistica',
-      'machine learning', 'inteligencia artificial', 'ia', 'data science', 'data engineer'
-    ],
-    habilidades: ['Ingeniería de Datos', 'Analítica Avanzada & BI', 'Modelos Predictivos', 'IA'],
-    usoRecomendado: 'Ideal para liderar analítica de negocio, tableros de control y modelos predictivos.',
-    color: '#0ea5e9'
-  },
-  {
-    categoria: 'Abogado / Derecho',
-    palabrasClave: [
-      'abogado', 'abogada', 'derecho', 'leyes', 'juridica', 'juridico',
-      'ciencias juridicas', 'legislacion', 'penal', 'laboralista'
-    ],
-    habilidades: ['Normatividad Legal', 'Derecho Laboral & Comercial', 'Cumplimiento Normativo'],
-    usoRecomendado: 'Fuerte respaldo para cumplimiento legal, contratos, normatividad y auditoría jurídica.',
-    color: '#f59e0b'
-  },
-  {
-    categoria: 'Administración y Negocios',
+    categoria: 'Administración, Negocios y Finanzas',
     palabrasClave: [
       'administracion', 'administrador', 'empresas', 'negocios', 'gerencia',
-      'gestion empresarial', 'comercio', 'internacional', 'proyectos', 'direccion', 'emprendimiento', 'mba'
+      'comercio', 'contaduria', 'contador', 'contabilidad', 'finanzas',
+      'economia', 'economista', 'bancaria', 'costos', 'auditoria', 'tributaria',
+      'financiera', 'presupuesto', 'emprendimiento', 'mba', 'proyectos'
     ],
-    habilidades: ['Gestión de Proyectos', 'Liderazgo Estratégico', 'Optimización Operativa'],
-    usoRecomendado: 'Excelente para coordinar equipos de trabajo, supervisión y control de indicadores.',
+    habilidades: ['Gestión Empresarial & Proyectos', 'Contabilidad, Costos y Finanzas', 'Auditoría y Control'],
+    usoRecomendado: 'Excelente para coordinación administrativa, control financiero, nómina y supervisión operativa.',
     color: '#10b981'
   },
   {
-    categoria: 'Psicología y Talento Humano',
+    categoria: 'Ingenierías, Industria y Operaciones',
+    palabrasClave: [
+      'industrial', 'ingenieria', 'ingeniero', 'logistica', 'operaciones',
+      'calidad', 'procesos', 'produccion', 'supply chain', 'civil', 'mecanica',
+      'ambiental', 'quimica', 'arquitectura', 'arquitecto', 'construccion', 'sst', 'salud ocupacional'
+    ],
+    habilidades: ['Mejora Continua & Procesos', 'Gestión de Calidad y Logística', 'Seguridad Industrial'],
+    usoRecomendado: 'Idóneo para optimización de procesos operativos, calidad, logística y eficiencia.',
+    color: '#14b8a6'
+  },
+  {
+    categoria: 'Psicología, Talento Humano y Sociales',
     palabrasClave: [
       'psicologia', 'psicologo', 'psicologa', 'talento humano', 'recursos humanos',
-      'rrhh', 'gestion humana', 'trabajo social', 'sociologia', 'salud ocupacional', 'sst', 'bienestar'
+      'rrhh', 'gestion humana', 'trabajo social', 'sociologia', 'bienestar', 'humanidades', 'filosofia'
     ],
-    habilidades: ['Clima y Cultura Laboral', 'Resolución de Conflictos', 'Bienestar Organizacional'],
-    usoRecomendado: 'Clave para comités de convivencia, selección, formación y prevención de burnout.',
+    habilidades: ['Clima y Cultura Organizacional', 'Gestión del Talento Humano', 'Bienestar y Convivencia'],
+    usoRecomendado: 'Clave para Gestión Humana, comités de convivencia, selección y prevención de riesgos psicosociales.',
     color: '#ec4899'
   },
   {
-    categoria: 'Contaduría y Finanzas',
+    categoria: 'Derecho y Ciencias Jurídicas',
     palabrasClave: [
-      'contaduria', 'contador', 'contadora', 'contabilidad', 'finanzas', 'economia',
-      'economista', 'bancaria', 'costos', 'auditoria', 'tributaria', 'financiera', 'presupuesto'
+      'abogado', 'abogada', 'derecho', 'leyes', 'juridica', 'juridico',
+      'ciencias juridicas', 'legislacion', 'penal', 'laboralista', 'politicas', 'criminalistica'
     ],
-    habilidades: ['Modelación de Costos', 'Auditoría Interna', 'Presupuestación', 'Finanzas'],
-    usoRecomendado: 'Aprovechable para control de nómina, facturación, costos operativos y auditoría.',
-    color: '#d97706'
+    habilidades: ['Normatividad Legal & Laboral', 'Cumplimiento Regulatorio', 'Gestión Contractual'],
+    usoRecomendado: 'Fuerte respaldo para cumplimiento legal, contratos, normatividad laboral y auditoría jurídica.',
+    color: '#f59e0b'
   },
   {
     categoria: 'Mercadeo, Diseño y Comunicación',
     palabrasClave: [
       'mercadeo', 'marketing', 'publicidad', 'comunicacion', 'periodismo',
-      'diseno', 'disenador', 'grafico', 'audiovisual', 'multimedia', 'comercial', 'ventas'
+      'diseno', 'disenador', 'grafico', 'audiovisual', 'multimedia', 'comercial', 'ventas', 'artes'
     ],
-    habilidades: ['Marketing Digital', 'Comunicación Interna', 'Diseño & Endomarketing'],
-    usoRecomendado: 'Perfecto para campañas de cultura organizacional, comunicación y estrategia comercial.',
+    habilidades: ['Comunicación Corporativa', 'Marketing & Estrategia Comercial', 'Diseño & Medios'],
+    usoRecomendado: 'Perfecto para comunicación interna, campañas de cultura organizacional y gestión comercial.',
     color: '#8b5cf6'
   },
   {
-    categoria: 'Ingeniería Industrial y Operaciones',
+    categoria: 'Salud, Educación y Otras Ramas',
     palabrasClave: [
-      'industrial', 'ingeniero industrial', 'logistica', 'operaciones', 'calidad',
-      'procesos', 'produccion', 'cadena de suministro', 'supply chain'
+      'medicina', 'medico', 'enfermeria', 'enfermero', 'salud', 'odontologia',
+      'fisioterapia', 'farmacia', 'nutricion', 'educacion', 'pedagogia',
+      'licenciatura', 'docencia', 'idiomas', 'ingles', 'lenguas', 'gastronomia'
     ],
-    habilidades: ['Mejora Continua', 'Gestión de Calidad', 'Logística Operativa'],
-    usoRecomendado: 'Idóneo para optimización de tiempos de atención, calidad y eficiencia.',
-    color: '#14b8a6'
+    habilidades: ['Formación & Capacitación', 'Salud & Bienestar', 'Competencias Multidisciplinarias'],
+    usoRecomendado: 'Apoyo transversal en capacitación interna, servicio al cliente bilingüe y programas de salud.',
+    color: '#0ea5e9'
   }
 ]
 
 export const NOMBRES_CATEGORIAS_ESTUDIO = CATALOGO_CATEGORIAS_ESTUDIO.map(c => c.categoria)
 
 const PALETA_DINAMICA = [
-  '#0ea5e9', '#2563eb', '#10b981', '#f59e0b', '#8b5cf6',
-  '#ec4899', '#14b8a6', '#f97316', '#06b6d4', '#6366f1'
+  '#2563eb', '#10b981', '#14b8a6', '#ec4899', '#f59e0b',
+  '#8b5cf6', '#0ea5e9', '#f97316'
 ]
 
 /**
@@ -144,36 +128,8 @@ function normalizarTexto(texto: string): string {
 }
 
 /**
- * Limpia prefijos conversacionales ("actualmente estudio...", "soy...", "carrera de...")
- * y formatea en Title Case para crear dinámicamente una categoría limpia cuando
- * el usuario ingresa una profesión nueva (ej. "soy arquitecto" -> "Arquitecto").
- */
-function extraerNombreProfesionDinamica(respuestaRaw: string): string {
-  let limpio = (respuestaRaw || '')
-    .trim()
-    .replace(/^(actualmente\s+)?(yo\s+)?(estudio|cursando|curso|soy|estoy\s+en|estoy\s+estudiando|carrera\s+de|profesion|profesión|tecnologia\s+en|tecnología\s+en|tecnico\s+en|técnico\s+en|pregrado\s+en)\s+/i, '')
-    .replace(/[.,;:!?]+$/g, '')
-    .trim()
-
-  if (!limpio) limpio = respuestaRaw.trim()
-  if (limpio.length > 38) {
-    limpio = limpio.substring(0, 38).trim()
-  }
-
-  return limpio
-    .split(/\s+/)
-    .map(p => p.length > 2 ? p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() : p.toLowerCase())
-    .join(' ')
-    .replace(/^./, c => c.toUpperCase())
-}
-
-/**
- * Clasifica (encasilla) cualquier respuesta abierta de estudio/profesión en su punto estadístico.
- * - "sistemas" -> "Sistemas"
- * - "software" -> "Software"
- * - "data" -> "Data"
- * - "abogado" -> "Abogado / Derecho"
- * - Cualquier otra carrera/profesión escrita -> Crea su propio punto dinámico con el nombre de la profesión!
+ * Clasifica (encasilla) cualquier respuesta abierta de estudio/profesión ESTRICTAMENTE por Ramas.
+ * Nunca crea una barra nueva por texto libre: todo queda agrupado en las 7 ramas oficiales.
  */
 export function clasificarEstudioAbierto(respuestaRaw: string): string | null {
   const limpio = normalizarTexto(respuestaRaw)
@@ -182,59 +138,56 @@ export function clasificarEstudioAbierto(respuestaRaw: string): string | null {
   const respuestasNegativas = new Set([
     'no', 'ninguno', 'ninguna', 'nada', 'n a', 'na', 'no estudio',
     'no aplica', 'pase directamente al bloque 7', 'si', 'respuesta generada para prueba local',
-    'ningun', 'sin estudios'
+    'ningun', 'sin estudios', 'bachiller', 'colegio'
   ])
   if (respuestasNegativas.has(limpio) || limpio.startsWith('no ') || limpio.includes('pase directamente')) {
     return null
   }
 
-  // Prioridad explícita para Data, Software, Sistemas y Abogado según lo solicitado
-  if (/\b(data|datos|big data|ciencia de datos|analitica|analytics|bi)\b/.test(limpio)) {
-    return 'Data'
-  }
-  if (/\b(software|adso|programacion|desarrollador|desarrollo web|fullstack|frontend|backend)\b/.test(limpio)) {
-    return 'Software'
-  }
-  if (/\b(sistemas|informatica|computacion|redes|telecomunicaciones|ciberseguridad)\b/.test(limpio)) {
-    return 'Sistemas'
-  }
-  if (/\b(abogado|abogada|derecho|leyes|juridica|juridico)\b/.test(limpio)) {
-    return 'Abogado / Derecho'
-  }
-
-  // Verificar coincidencia en el resto del catálogo base
-  for (const def of CATALOGO_CATEGORIAS_ESTUDIO) {
-    if (normalizarTexto(def.categoria) === limpio) {
-      return def.categoria
-    }
-    const coincide = def.palabrasClave.some(kw => {
-      const kwNorm = normalizarTexto(kw)
-      if (kwNorm.length <= 2) {
-        return limpio.split(' ').includes(kwNorm)
-      }
-      return limpio.includes(kwNorm)
-    })
-    if (coincide) {
-      return def.categoria
-    }
-  }
-
-  // Excluir frases comunes de respuestas de opinión, opciones de encuesta o actitudes
-  const esFraseOpinionOpcion = /\b(conocimiento|estable|retos|puesto|avanzar|empresa|organizacion|acuerdo|desacuerdo|neutral|excelente|regular|bueno|malo|siempre|nunca|a veces|casi siempre|opcion|siento|considero|laboral|oportunidad|crecimiento|salario|beneficios|liderazgo|jefe|ambiente)\b/.test(limpio)
+  // Excluir frases de opinión de otras preguntas si se filtraron
+  const esFraseOpinionOpcion = /\b(conocimiento|estable|retos|puesto|avanzar|acuerdo|desacuerdo|neutral|excelente|regular|bueno|malo|siempre|nunca|a veces|casi siempre|opcion|siento|considero|oportunidad|salario|beneficios|liderazgo|jefe|ambiente)\b/.test(limpio)
   if (esFraseOpinionOpcion) {
     return null
   }
 
-  // Si es otra profesión no listada (ej. "Arquitecto", "Enfermería", "Medicina", "Idiomas"),
-  // se crea dinámicamente el punto para esa profesión
-  return extraerNombreProfesionDinamica(respuestaRaw)
+  // 1. Rama Tecnología, Sistemas, Software y Datos
+  if (/\b(data|datos|big data|analitica|analytics|bi|estadistica|software|adso|programacion|programador|desarrollador|desarrollo|web|fullstack|frontend|backend|coding|apps|sistema|sistemas|informatica|computacion|redes|telecomunicaciones|ciberseguridad|telematica|soporte|ti|computador|electronica|mecatronica|ia)\b/.test(limpio)) {
+    return 'Tecnología, Sistemas, Software y Datos'
+  }
+
+  // 2. Rama Administración, Negocios y Finanzas
+  if (/\b(administracion|administrador|administradora|negocios|gerencia|gestion empresarial|comercio|empresas|mba|emprendimiento|contaduria|contador|contadora|contabilidad|finanzas|economia|economista|bancaria|costos|auditoria|tributaria|financiera|presupuesto|proyectos)\b/.test(limpio)) {
+    return 'Administración, Negocios y Finanzas'
+  }
+
+  // 3. Rama Ingenierías, Industria y Operaciones
+  if (/\b(industrial|logistica|operaciones|calidad|procesos|produccion|supply chain|civil|mecanica|ambiental|quimica|arquitectura|arquitecto|construccion|sst|salud ocupacional|ingenieria|ingeniero)\b/.test(limpio)) {
+    return 'Ingenierías, Industria y Operaciones'
+  }
+
+  // 4. Rama Psicología, Talento Humano y Sociales
+  if (/\b(psicologia|psicologo|psicologa|talento humano|recursos humanos|rrhh|gestion humana|trabajo social|sociologia|humanidades|filosofia|historia|antropologia)\b/.test(limpio)) {
+    return 'Psicología, Talento Humano y Sociales'
+  }
+
+  // 5. Rama Derecho y Ciencias Jurídicas
+  if (/\b(abogado|abogada|derecho|leyes|juridica|juridico|legislacion|penal|politicas|criminalistica|judicial)\b/.test(limpio)) {
+    return 'Derecho y Ciencias Jurídicas'
+  }
+
+  // 6. Rama Mercadeo, Diseño y Comunicación
+  if (/\b(mercadeo|marketing|publicidad|comunicacion|periodismo|diseno|disenador|grafico|audiovisual|multimedia|comercial|ventas|artes|musica|fotografia)\b/.test(limpio)) {
+    return 'Mercadeo, Diseño y Comunicación'
+  }
+
+  // 7. Rama Salud, Educación y Otras Ramas (encasilla cualquier otro estudio válido sin crear barras sueltas)
+  return 'Salud, Educación y Otras Ramas'
 }
 
 /**
  * Clasificador general para CUALQUIER pregunta de respuesta abierta anclada al Dashboard.
- * Si la pregunta trata de carreras/estudios/profesiones usa `clasificarEstudioAbierto`.
- * Si trata de otro tema abierto (ej. mejoras, problemas, sugerencias), agrupa respuestas
- * similares por punto clave o crea puntos dinámicos por cada tema expresado.
+ * - Si la pregunta es de estudios (#28), agrupa estrictamente en las 7 Ramas de Estudio.
+ * - Si es de opiniones/iniciativas (#32 u otras abiertas), encasilla en 6 categorías directas y ejecutivas.
  */
 export function clasificarRespuestaAbiertaParaGrafico(
   textoPregunta: string,
@@ -254,23 +207,29 @@ export function clasificarRespuestaAbiertaParaGrafico(
     return clasificarEstudioAbierto(respuestaRaw)
   }
 
-  // También si la respuesta misma menciona una carrera conocida directamente
-  if (/\b(sistemas|software|adso|data|datos|abogado|derecho|psicologia|administracion|contaduria|industrial|mercadeo)\b/.test(respNorm)) {
-    const est = clasificarEstudioAbierto(respuestaRaw)
-    if (est) return est
+  // 6 Categorías directas y ejecutivas para opiniones abiertas (Pregunta #32 y similares)
+  if (/\b(proceso|tramite|burocracia|organizacion|desorden|orden|claridad|planeacion|coordinacion|gestion|estructura|metodo|regla|demora|flujo|operacion|procedimiento)\b/.test(respNorm)) {
+    return 'Falta Organización de Procesos'
+  }
+  if (/\b(jefe|lider|supervisor|coordinador|trato|comunicacion|respeto|escucha|feedback|retroalimentacion|instrucciones|apoyo|empatia|favoritismo|rosca|ambiente|convivencia|companerismo|compañero|acoso|conflicto)\b/.test(respNorm)) {
+    return 'Mejora en Liderazgo y Comunicación'
+  }
+  if (/\b(equipo|computador|pc|internet|herramienta|sistema|software|silla|diadema|infraestructura|oficina|aire|ruido|bano|lento|caida|tecnologia|red)\b/.test(respNorm)) {
+    return 'Falta de Equipos y Herramientas'
+  }
+  if (/\b(carga|estres|presion|metas|sobrecarga|agotamiento|fatiga|cansancio|burnout|exigencia|horario|tiempo|descanso|turno|jornada|flexibilidad|horas|pausa|almuerzo|vacaciones)\b/.test(respNorm)) {
+    return 'Carga Laboral, Turnos y Horarios'
+  }
+  if (/\b(salario|sueldo|pago|remuneracion|bono|incentivo|aument|comision|compensacion|economico|dinero|capacitacion|formacion|induccion|crecimiento|ascenso|oportunidad|carrera|desarrollo|reconocimiento|beneficio|bienestar)\b/.test(respNorm)) {
+    return 'Mejora Salarial y Plan Carrera'
+  }
+  if (/\b(bien|excelente|contento|feliz|gracias|ninguno|ninguna|nada|todo bien|satisfecho|conforme)\b/.test(respNorm)) {
+    return 'Conformidad General / Sin Quejas'
   }
 
-  // Agrupación semántica para otras preguntas abiertas (ej. clima, liderazgo, herramientas, horarios)
-  if (/\b(salario|sueldo|pago|remuneracion|bono|incentivo|aument)\b/.test(respNorm)) return 'Salario e Incentivos'
-  if (/\b(horario|tiempo|descanso|turno|jornada|flexibilidad|horas)\b/.test(respNorm)) return 'Horarios y Flexibilidad'
-  if (/\b(jefe|lider|supervisor|trato|comunicacion|respeto|escucha)\b/.test(respNorm)) return 'Liderazgo y Comunicación'
-  if (/\b(equipo|computador|pc|internet|herramienta|sistema|silla|infraestructura)\b/.test(respNorm)) return 'Herramientas e Infraestructura'
-  if (/\b(capacitacion|formacion|crecimiento|ascenso|oportunidad|carrera)\b/.test(respNorm)) return 'Crecimiento y Capacitación'
-  if (/\b(carga|estres|presion|metas|sobrecarga|agotamiento)\b/.test(respNorm)) return 'Carga Laboral y Metas'
-  if (/\b(ambiente|companerismo|clima|union|apoyo|equipo de trabajo)\b/.test(respNorm)) return 'Ambiente y Compañerismo'
-
-  // Crear punto dinámico limpio con la idea expresada
-  return extraerNombreProfesionDinamica(respuestaRaw)
+  // Cualquier otra opinión abierta se encasilla directamente en "Falta Organización de Procesos"
+  // para mantener máximo 6 barras ejecutivas y directas
+  return 'Falta Organización de Procesos'
 }
 
 /**

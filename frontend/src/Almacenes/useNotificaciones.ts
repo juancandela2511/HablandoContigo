@@ -1,9 +1,36 @@
 /**
  * ============================================================================
- * ALMACÉN DE NOTIFICACIONES Y ALERTAS (useNotificaciones.ts)
+ * ALMACÉN DE NOTIFICACIONES Y ALERTAS (src/Almacenes/useNotificaciones.ts)
  * ============================================================================
- * Conecta las alertas psicosociales generadas por el motor de IA por persona
- * con el panel de notificaciones y la pestaña de alertas del Dashboard.
+ *
+ * ¿QUÉ ES Y QUÉ HACE?
+ * Centraliza la bandeja de notificaciones de actividad del sistema y los casos
+ * de alertas psicosociales de convivencia detectados por el motor de IA por
+ * persona/dispositivo, sincronizando la ventana flotante arrastrable
+ * (`NotificacionesFlotante.vue`) con el centro de Alertas del Dashboard.
+ *
+ * ¿CÓMO FUNCIONA?
+ * - Separa las notificaciones en dos flujos computados:
+ *   1. `notificacionesActividad`: Eventos administrativos (publicación de
+ *      encuestas, informes, anuncios, actualizaciones).
+ *   2. `alertasConvivencia`: Ejecuta reactivamente `analizarAlertasPorPersonaConIA()`
+ *      sobre `respuestasAnonimas` y `tiposActivos`, cruzando el estado de
+ *      gestión de cada caso (`Detectada`, `En Revisión`, `Atendida`, `Descartada`).
+ * - Expone `actualizarEstadoAlerta()`, `marcarLeida()`, `marcarTodasLeidas()` y
+ *   `publicarAnuncioActualizacion()`.
+ *
+ * DEPENDENCIAS:
+ * - `vue` (`ref`, `computed`)
+ * - `@/Almacenes/useToast`, `@/Almacenes/useEncuestas`, `@/Almacenes/useTiposAlertas`
+ * - `@/ia/analizadorAlertasPorPersona` (`analizarAlertasPorPersonaConIA`)
+ *
+ * CONEXIONES CON OTROS MÓDULOS:
+ * - Consumido por `NotificacionesFlotante.vue`, `Menu.vue` (contador de no leídas)
+ *   y la pestaña de Alertas Psicosociales de `DashboardView.vue`.
+ *
+ * NOTAS PARA DESARROLLADORES:
+ * - Los estados de seguimiento de alertas generadas dinámicamente se almacenan
+ *   en el diccionario reactivo `estadosCasos` indexado por el ID del caso.
  */
 
 import { ref, computed } from 'vue'

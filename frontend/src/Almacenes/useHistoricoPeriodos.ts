@@ -1,9 +1,35 @@
 /**
  * ============================================================================
- * ALMACÉN DE HISTÓRICO DE PERIODOS & ANÁLISIS COMPARATIVO (useHistoricoPeriodos.ts)
+ * ALMACÉN DE HISTÓRICO DE PERIODOS & ANÁLISIS COMPARATIVO (src/Almacenes/useHistoricoPeriodos.ts)
  * ============================================================================
- * Administra el cierre anual de proyectos de clima y el ingreso de datos
- * de porcentaje de años anteriores para comparativas en español.
+ *
+ * ¿QUÉ ES Y QUÉ HACE?
+ * Administra el archivo histórico de cierres anuales de encuestas de Clima
+ * Laboral y permite registrar porcentajes de satisfacción de años anteriores
+ * para calcular comparativas interanuales (crecimiento o variación en puntos
+ * porcentuales).
+ *
+ * ¿CÓMO FUNCIONA?
+ * - Hidrata `historicoPeriodos` desde `localStorage` y, si está vacío, consulta
+ *   el backend mediante `sincronizarHistoricoDesdeBackend()`.
+ * - `guardarDatoAnioAnterior()` y `cerrarYGuardarPeriodoAnual()` insertan o
+ *   actualizan el registro de un año específico ordenando cronológicamente la
+ *   serie histórica.
+ * - `calcularComparativaHistorica(porcentajeActual)` compara el índice actual
+ *   contra el periodo anterior más reciente y devuelve el delta porcentual.
+ *
+ * DEPENDENCIAS:
+ * - `vue` (`ref`)
+ * - `@/Almacenes/useToast`
+ * - Submódulos `./historico/tiposHistorico` y `./historico/persistenciaHistorico`
+ *
+ * CONEXIONES CON OTROS MÓDULOS:
+ * - Utilizado por `DashboardView.vue` (tarjetas KPI de evolución interanual) y
+ *   `ProyectosView.vue` (flujo de finalización y archivo de proyectos).
+ *
+ * NOTAS PARA DESARROLLADORES:
+ * - Si un proyecto finalizado se revierte dentro de los 3 días hábiles,
+ *   `revertirCierrePeriodo()` elimina automáticamente su instantánea histórica.
  */
 
 import { ref } from 'vue'

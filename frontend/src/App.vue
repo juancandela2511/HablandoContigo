@@ -1,21 +1,37 @@
 <!--
   ============================================================================
-  COMPONENTE RAÍZ DE LA APLICACIÓN (App.vue)
+  COMPONENTE RAÍZ DE LA APLICACIÓN (src/App.vue)
   ============================================================================
-  
-  ¿QUÉ ES Y QUÉ HACE?
-  Es el componente raíz contenedor de todo el árbol de vistas de Vue 3:
-  - Monta el menú fijo en la esquina superior izquierda `Menu.vue` (ocultándolo en rutas anónimas de encuestas).
 
-  - Monta a nivel global la sub-ventana flotante e interactiva `NotificacionesFlotante.vue` (libre de backdrop y libremente arrastrable).
-  - Renderiza el componente de vista activa mediante `<router-view />`.
-  - Define las transiciones de fondo para el modo oscuro y claro.
-  
-  ¿PARA QUÉ SIRVE?
-  - Estructurar el cascarón principal ('shell') de la interfaz de usuario.
-  
-  ¿CON QUÉ ESTÁ VINCULADO / CONECTADO?
-  - Menu.vue, NotificacionesFlotante.vue, router/index.ts, main.ts.
+  ¿QUÉ ES Y QUÉ HACE?
+  Es el componente raíz contenedor ("Application Shell") de todo el árbol de
+  vistas de Vue 3.5. Orquesta las capas globales flotantes (Menú administrativo,
+  Toasts, Ventana de Notificaciones, Buscador Spotlight Ctrl+K, Copiloto IA
+  Ollama, Modal de Inactividad, Contenedor de Errores e Insignia de Versión) y
+  renderiza la vista activa mediante `<router-view />`.
+
+  ¿CÓMO FUNCIONA?
+  - Observa `estaAutenticado` desde `useAutenticacion()` para activar o detener
+    automáticamente el temporizador de vigilancia de sesión (`useSesionSegura()`).
+  - Calcula `ocultarMenuLateral` en función de la ruta activa (`useRoute()`)
+    para ocultar el menú administrativo y el Copiloto IA cuando un colaborador
+    está respondiendo una encuesta anónima (`/responder/:id` o `/encuesta/:id`).
+  - Aplica transiciones suaves de color de fondo para modo claro (`html.light`)
+    y modo oscuro (`html.dark`).
+
+  DEPENDENCIAS:
+  - `vue` (`computed`, `onMounted`, `onUnmounted`, `watch`)
+  - `vue-router` (`useRoute`, `<router-view />`)
+  - `@/Almacenes/useAutenticacion` y `@/Almacenes/useSesionSegura`
+
+  CONEXIONES CON OTROS MÓDULOS:
+  - `Menu.vue`, `NotificacionesFlotante.vue`, `ToastNotificaciones.vue`,
+    `ModalInactividad.vue`, `ContenedorError.vue`, `CopilotoAdminFlotante.vue`,
+    `InsigniaVersionApp.vue`, `SpotlightModal.vue`, `src/router/index.ts` y `src/main.ts`.
+
+  NOTAS PARA DESARROLLADORES:
+  - Cualquier modal o widget que deba estar disponible en todas las pantallas
+    sin desmontarse al cambiar de ruta debe registrarse aquí.
 -->
 
 <script setup lang="ts">
@@ -30,6 +46,7 @@ import ModalInactividad from './componentes/Comunes/ModalInactividad.vue'
 import ContenedorError from './componentes/Errores/ContenedorError.vue'
 import CopilotoAdminFlotante from './componentes/AsistenteOllama/CopilotoAdminFlotante.vue'
 import InsigniaVersionApp from './componentes/Comunes/InsigniaVersionApp.vue'
+import SpotlightModal from './componentes/Comunes/SpotlightModal.vue'
 
 const rutaActual = useRoute()
 const { estaAutenticado } = useAutenticacion()
@@ -70,6 +87,9 @@ const ocultarMenuLateral = computed(() => {
 
     <!-- Sub-ventana Flotante y Arrastrable de Notificaciones (Solo autenticados) -->
     <NotificacionesFlotante v-if="estaAutenticado" />
+
+    <!-- Buscador Rápido Global Spotlight (Ctrl+K / Botón Buscar) -->
+    <SpotlightModal />
 
     <!-- Copiloto y Mini-Notificaciones de Sugerencias Ollama IA (Solo administradores) -->
     <CopilotoAdminFlotante v-if="estaAutenticado && !ocultarMenuLateral" />

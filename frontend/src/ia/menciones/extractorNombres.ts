@@ -48,10 +48,10 @@ export function extraerNombresDeTexto(texto: string, esCampoDirecto: boolean = f
 
   const encontrados = new Set<string>()
 
-  // 1. Patrones explícitos de cargo o señalamiento seguidos de nombre
+  // 1. Patrones explícitos de cargo o señalamiento seguidos de nombre (acepta cualquier nombre propio tras un cargo/señalamiento aunque no esté en el diccionario estático)
   const patronesContextuales = [
     /(?:supervisor|supervisora|l[íi]der|jefe|jefa|coordinador|coordinadora|gerente|director|directora|don|do[ñn]a|sr\.?|sra\.?|se[ñn]or|se[ñn]ora|compa[ñn]ero|compa[ñn]era|colega|encargado|encargada|ingeniero|ingeniera|doctor|doctora|analista|asesor|asesora|formador|formadora|capacitador|capacitadora|monitor|monitora)\s+([a-záéíóúñA-ZÁÉÍÓÚÑ]{3,}(?:\s+[a-záéíóúñA-ZÁÉÍÓÚÑ]{3,})?)/gi,
-    /(?:se llama|nombre es|llamado|llamada|a cargo de|culpa de|por parte de|menciono a|problema con|problemas con|queja de|queja contra|acoso de|maltrato de|gritos de|actitud de|trato de)\s+([a-záéíóúñA-ZÁÉÍÓÚÑ]{3,}(?:\s+[a-záéíóúñA-ZÁÉÍÓÚÑ]{3,})?)/gi
+    /(?:se llama|nombre es|llamado|llamada|a cargo de|culpa de|por parte de|menciono a|problema con|problemas con|queja de|queja contra|acoso de|maltrato de|gritos de|actitud de|trato de|roces con|conflicto con)\s+([a-záéíóúñA-ZÁÉÍÓÚÑ]{3,}(?:\s+[a-záéíóúñA-ZÁÉÍÓÚÑ]{3,})?)/gi
   ]
 
   patronesContextuales.forEach(patron => {
@@ -63,7 +63,8 @@ export function extraerNombresDeTexto(texto: string, esCampoDirecto: boolean = f
       const validos: string[] = []
       for (const tk of tokens) {
         const low = tk.toLowerCase()
-        if (esNombreValidoPersona(tk) && (NOMBRES_COMUNES.has(low) || (validos.length > 0 && /^[A-ZÁÉÍÓÚÑ]/.test(tk)))) {
+        const pareceNombrePropio = NOMBRES_COMUNES.has(low) || /^[A-ZÁÉÍÓÚÑ][a-záéíóúñ]{2,}$/.test(tk) || validos.length === 0
+        if (esNombreValidoPersona(tk) && pareceNombrePropio) {
           validos.push(normalizarPalabraNombre(tk))
         } else {
           break
@@ -76,11 +77,13 @@ export function extraerNombresDeTexto(texto: string, esCampoDirecto: boolean = f
   })
 
   // 2. Patrón sujeto + verbo de queja: "[Nombre] me grita / acosa..."
-  const patronSujetoVerbo = /\b([A-ZÁÉÍÓÚÑa-záéíóúñ]{3,}(?:\s+[A-ZÁÉÍÓÚÑa-záéíóúñ]{3,})?)\s+(?:me|nos|le|les|se|siempre|nunca|solo|no)\s+(?:acosa|grita|molesta|trata|habla|exige|insulta|humilla|ignora|amenaza|presiona|regaña|maltrata)\b/gi
+  const patronSujetoVerbo = /\b([A-ZÁÉÍÓÚÑa-záéíóúñ]{3,}(?:\s+[A-ZÁÉÍÓÚÑa-záéíóúñ]{3,})?)\s+(?:me|nos|le|les|se|siempre|nunca|solo|no)\s+(?:acosa|grita|molesta|trata|habla|exige|insulta|humilla|ignora|amenaza|presiona|regaña|maltrata|sobrecarga|fastidia)\b/gi
   let matchSV: RegExpExecArray | null
   while ((matchSV = patronSujetoVerbo.exec(txtTrim)) !== null) {
     const rawSujeto = (matchSV[1] || '').trim()
-    const tokens = rawSujeto.split(/\s+/).filter(tk => esNombreValidoPersona(tk) && NOMBRES_COMUNES.has(tk.toLowerCase()))
+    const tokens = rawSujeto.split(/\s+/).filter(tk =>
+      esNombreValidoPersona(tk) && (NOMBRES_COMUNES.has(tk.toLowerCase()) || /^[A-ZÁÉÍÓÚÑ][a-záéíóúñ]{2,}$/.test(tk))
+    )
     if (tokens.length > 0) {
       const nom = normalizarNombreCompuesto(tokens.join(' '))
       if (nom) agregarNombreSinDuplicar(encontrados, nom)
@@ -118,11 +121,11 @@ export function extraerNombresDeTexto(texto: string, esCampoDirecto: boolean = f
     vaciarBuffer()
   })
 
-  // 4. Si es un campo directo de "¿Quién?" (12b) y escribió 1 o 2 nombres válidos
+  // 4. Si es un campo directo de "¿Quién?" (12b) y escribió 1 a 3 palabras válidas (aunque sea un nombre poco común fuera del diccionario)
   if (encontrados.size === 0 && esCampoDirecto) {
     const palabrasDirectas = txtTrim.split(/\s+/).map(p => p.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ]/g, '')).filter(Boolean)
-    if (palabrasDirectas.length >= 1 && palabrasDirectas.length <= 2) {
-      const todasValidas = palabrasDirectas.every(p => esNombreValidoPersona(p) && NOMBRES_COMUNES.has(p.toLowerCase()))
+    if (palabrasDirectas.length >= 1 && palabrasDirectas.length <= 3) {
+      const todasValidas = palabrasDirectas.every(p => esNombreValidoPersona(p))
       if (todasValidas) {
         const nom = normalizarNombreCompuesto(palabrasDirectas.join(' '))
         if (nom) agregarNombreSinDuplicar(encontrados, nom)

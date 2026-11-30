@@ -16,7 +16,7 @@ import PalancaSiNo from './PalancaSiNo.vue'
 
 const props = defineProps<{
   opciones?: OpcionPregunta[]
-  modoPresentacion?: 'click' | 'rompecabezas' | 'deslizador_emocional' | 'deslizador_tiempo' | 'juego_gusanito' | 'semaforo' | 'termometro' | 'palanca_sino'
+  modoPresentacion?: 'click' | 'botones' | 'tarjetas' | 'rompecabezas' | 'deslizador_emocional' | 'deslizador_tiempo' | 'slider-horizontal' | 'juego_gusanito' | 'semaforo' | 'termometro' | 'palanca_sino' | 'palanca-sino'
   respuestaSeleccionada: any
   imagenRompecabezas?: string
   imagen?: string

@@ -1,8 +1,38 @@
 /**
  * ============================================================================
- * CONTROLADOR DE PREGUNTAS (server/src/controllers/preguntasController.ts)
+ * CONTROLADOR DEL CATÁLOGO DE PREGUNTAS (controllers/preguntasController.ts)
  * ============================================================================
- * Maneja el catálogo de preguntas oficiales y personalizables de la encuesta.
+ * 1. ¿QUÉ ES Y QUÉ HACE?
+ *    Ejecuta las operaciones CRUD individuales sobre la tabla `preguntas` en
+ *    PostgreSQL (`GET`, `POST`, `PUT`, `DELETE` en `/api/preguntas`),
+ *    gestionando sus opciones de respuesta en formato JSONB, obligatoriedad,
+ *    secuencia y metadatos de presentación.
+ *
+ * 2. ¿CÓMO FUNCIONA PASO A PASO?
+ *    - `getPreguntas`: Consulta todas las preguntas (o filtra por
+ *      `?idEncuesta=...` si se envía en el query string) ordenadas por
+ *      `secuencia ASC, created_at ASC`.
+ *    - `createPregunta`:
+ *      1. Verifica que `texto` y `categoria` estén presentes (HTTP `400` si no).
+ *      2. Genera un ID único `p-${timestamp}-${random}` e inserta la fila en
+ *         la tabla `preguntas` serializando `opciones` y `metadata` a JSONB.
+ *    - `updatePregunta`: Actualiza los campos enviados mediante `COALESCE`
+ *      para el `:id` indicado (HTTP `404` si no existe).
+ *    - `deletePregunta`: Elimina la pregunta por `:id` y retorna HTTP `404` si
+ *      no se encontró.
+ *
+ * 3. DEPENDENCIAS Y LIBRERÍAS UTILIZADAS
+ *    - `express` (`Request`, `Response`): Manejo HTTP.
+ *
+ * 4. ¿CON QUÉ ARCHIVOS ESTÁ CONECTADO? (Entradas / Salidas)
+ *    - Entradas: Invocado por `backend/src/routes/preguntasRoutes.ts`.
+ *    - Salidas: Lee y modifica la tabla `preguntas` mediante `../config/db.js`.
+ *
+ * 5. NOTAS CLAVE PARA NUEVOS DESARROLLADORES
+ *    - Este controlador acepta tanto `esObligatoria` como `obligatoria` en el
+ *      payload para mantener compatibilidad total con distintas vistas del
+ *      editor de cuestionarios.
+ * ============================================================================
  */
 
 import { Request, Response } from 'express'
@@ -10,7 +40,7 @@ import { pool } from '../config/db.js'
 
 /**
  * GET /api/preguntas
- * Consulta todas las preguntas registradas en la base de datos
+ * Consulta todas las preguntas registradas en la base de datos incluyendo esObligatoria y metadata
  */
 export async function getPreguntas(req: Request, res: Response): Promise<void> {
   try {
@@ -25,7 +55,9 @@ export async function getPreguntas(req: Request, res: Response): Promise<void> {
         texto,
         tipo,
         opciones,
-        secuencia
+        secuencia,
+        es_obligatoria AS "esObligatoria",
+        metadata
       FROM preguntas
     `
     const params: any[] = []
@@ -51,7 +83,7 @@ export async function getPreguntas(req: Request, res: Response): Promise<void> {
  */
 export async function createPregunta(req: Request, res: Response): Promise<void> {
   try {
-    const { idEncuesta, bloqueId, categoria, texto, tipo, opciones, secuencia } = req.body
+    const { idEncuesta, bloqueId, categoria, texto, tipo, opciones, secuencia, esObligatoria, obligatoria, metadata } = req.body
 
     if (!texto || !categoria) {
       res.status(400).json({ error: 'El texto y la categoría de la pregunta son obligatorios' })
@@ -59,9 +91,12 @@ export async function createPregunta(req: Request, res: Response): Promise<void>
     }
 
     const id = `p-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 5)}`
+    const obligatoriaFinal = Boolean(esObligatoria ?? obligatoria ?? true)
+    const metaFinal = typeof metadata === 'object' && metadata !== null ? metadata : {}
+
     const insertResult = await pool.query(`
-      INSERT INTO preguntas (id, id_encuesta, bloque_id, categoria, texto, tipo, opciones, secuencia)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      INSERT INTO preguntas (id, id_encuesta, bloque_id, categoria, texto, tipo, opciones, secuencia, es_obligatoria, metadata)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
       RETURNING *
     `, [
       id,
@@ -71,7 +106,9 @@ export async function createPregunta(req: Request, res: Response): Promise<void>
       texto,
       tipo || 'multiple',
       JSON.stringify(opciones || []),
-      secuencia || 1
+      secuencia || 1,
+      obligatoriaFinal,
+      JSON.stringify(metaFinal)
     ])
 
     res.status(201).json({ message: 'Pregunta creada exitosamente', pregunta: insertResult.rows[0] })
@@ -88,7 +125,12 @@ export async function createPregunta(req: Request, res: Response): Promise<void>
 export async function updatePregunta(req: Request, res: Response): Promise<void> {
   try {
     const { id } = req.params
-    const { categoria, texto, tipo, opciones, secuencia } = req.body
+    const { categoria, texto, tipo, opciones, secuencia, esObligatoria, obligatoria, metadata } = req.body
+
+    const obligatoriaParam =
+      esObligatoria !== undefined ? Boolean(esObligatoria) : (obligatoria !== undefined ? Boolean(obligatoria) : null)
+    const metadataParam =
+      metadata !== undefined && typeof metadata === 'object' && metadata !== null ? JSON.stringify(metadata) : null
 
     const updateResult = await pool.query(`
       UPDATE preguntas
@@ -97,10 +139,22 @@ export async function updatePregunta(req: Request, res: Response): Promise<void>
         texto = COALESCE($2, texto),
         tipo = COALESCE($3, tipo),
         opciones = COALESCE($4, opciones),
-        secuencia = COALESCE($5, secuencia)
-      WHERE id = $6
+        secuencia = COALESCE($5, secuencia),
+        es_obligatoria = COALESCE($6, es_obligatoria),
+        metadata = COALESCE($7, metadata),
+        updated_at = CURRENT_TIMESTAMP
+      WHERE id = $8
       RETURNING *
-    `, [categoria, texto, tipo, opciones ? JSON.stringify(opciones) : null, secuencia, id])
+    `, [
+      categoria,
+      texto,
+      tipo,
+      opciones ? JSON.stringify(opciones) : null,
+      secuencia,
+      obligatoriaParam,
+      metadataParam,
+      id
+    ])
 
     if (updateResult.rows.length === 0) {
       res.status(404).json({ error: 'Pregunta no encontrada' })

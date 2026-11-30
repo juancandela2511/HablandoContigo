@@ -1,14 +1,49 @@
 /**
  * ============================================================================
- * CONTROLADOR DEL DASHBOARD (backend/src/controllers/dashboardController.ts)
+ * CONTROLADOR DEL DASHBOARD EJECUTIVO (controllers/dashboardController.ts)
  * ============================================================================
- * Expone endpoints REST para alimentar el Dashboard ejecutivo directamente
- * con agregaciones SQL y métricas pre-calculadas en el backend.
+ * 1. ¿QUÉ ES Y QUÉ HACE?
+ *    Atiende las peticiones REST de `/api/dashboard/*` para entregar las
+ *    métricas consolidadas del proyecto, el análisis de retención/antigüedad
+ *    y gestionar la persistencia en PostgreSQL de las metas del Radar
+ *    Organizacional y los Gráficos Anclados por campaña (`idEncuesta`).
+ *
+ * 2. ¿CÓMO FUNCIONA PASO A PASO?
+ *    - `resolverIdEncuesta(req)`: Determina el ID del proyecto desde
+ *      `req.query.idEncuesta`, `req.body.idEncuesta` o usa `'enc-001'`.
+ *    - `getDashboardStats`: Llama a `DashboardService.obtenerMetricasProyecto(idEncuesta, departamento)`
+ *      y devuelve el objeto `MetricasConsolidadasDashboard`.
+ *    - `getDashboardRetencion`: Devuelve la sección `antiguedadYRetencion`.
+ *    - `getDashboardRadar` / `saveDashboardRadar` / `restaurarDashboardRadar`:
+ *      Lee, guarda (`jsonb_set`) o elimina (`metadata - 'radarConfig'`) la
+ *      configuración del radar dentro de la columna `metadata` JSONB de la
+ *      tabla `encuestas`.
+ *    - `getGraficosAnclados` / `saveGraficoAnclado` / `deleteGraficoAnclado`:
+ *      Lee, inserta/actualiza o filtra el arreglo `metadata->'graficosAnclados'`
+ *      dentro de la fila de la encuesta correspondiente en `encuestas`.
+ *
+ * 3. DEPENDENCIAS Y LIBRERÍAS UTILIZADAS
+ *    - `express` (`Request`, `Response`): Manejo HTTP.
+ *
+ * 4. ¿CON QUÉ ARCHIVOS ESTÁ CONECTADO? (Entradas / Salidas)
+ *    - Entradas: Invocado por `backend/src/routes/dashboardRoutes.ts`.
+ *    - Salidas: Consume `DashboardService` (`../services/dashboardService.js`)
+ *      y ejecuta consultas JSONB sobre la tabla `encuestas` vía `../config/db.js`.
+ *
+ * 5. NOTAS CLAVE PARA NUEVOS DESARROLLADORES
+ *    - Tanto `radarConfig` como `graficosAnclados` se guardan por encuesta
+ *      (`WHERE id = $2`), permitiendo que cada proyecto o campaña tenga sus
+ *      propios gráficos anclados y metas de radar independientes.
+ * ============================================================================
  */
 
 import type { Request, Response } from 'express'
 import { DashboardService } from '../services/dashboardService.js'
 import { pool } from '../config/db.js'
+
+function resolverIdEncuesta(req: Request): string {
+  return String((req.query.idEncuesta as string) || req.body?.idEncuesta || 'enc-001')
+}
 
 /**
  * GET /api/dashboard/stats
@@ -16,7 +51,7 @@ import { pool } from '../config/db.js'
  */
 export async function getDashboardStats(req: Request, res: Response): Promise<void> {
   try {
-    const idEncuesta = String(req.query.idEncuesta || 'enc-001')
+    const idEncuesta = resolverIdEncuesta(req)
     const departamento = req.query.departamento ? String(req.query.departamento) : undefined
 
     const metricas = await DashboardService.obtenerMetricasProyecto(idEncuesta, departamento)
@@ -33,7 +68,7 @@ export async function getDashboardStats(req: Request, res: Response): Promise<vo
  */
 export async function getDashboardRetencion(req: Request, res: Response): Promise<void> {
   try {
-    const idEncuesta = String(req.query.idEncuesta || 'enc-001')
+    const idEncuesta = resolverIdEncuesta(req)
     const metricas = await DashboardService.obtenerMetricasProyecto(idEncuesta)
     res.json(metricas.antiguedadYRetencion)
   } catch (error: any) {
@@ -44,11 +79,15 @@ export async function getDashboardRetencion(req: Request, res: Response): Promis
 
 /**
  * GET /api/dashboard/radar
- * Retorna la configuración de metas y dimensiones del radar
+ * Retorna la configuración de metas y dimensiones del radar para la encuesta indicada
  */
 export async function getDashboardRadar(req: Request, res: Response): Promise<void> {
   try {
-    const resDb = await pool.query("SELECT COALESCE(metadata->'radarConfig', '{}'::jsonb) as radar FROM encuestas WHERE id = 'enc-001'")
+    const idEncuesta = resolverIdEncuesta(req)
+    const resDb = await pool.query(
+      "SELECT COALESCE(metadata->'radarConfig', '{}'::jsonb) as radar FROM encuestas WHERE id = $1",
+      [idEncuesta]
+    )
     const radar = resDb.rows[0]?.radar || {}
     res.json({
       metaGlobal: radar.metaGlobal || 85,
@@ -61,14 +100,15 @@ export async function getDashboardRadar(req: Request, res: Response): Promise<vo
 
 /**
  * POST /api/dashboard/radar
- * Guarda la configuración de metas y dimensiones del radar
+ * Guarda la configuración de metas y dimensiones del radar para la encuesta indicada
  */
 export async function saveDashboardRadar(req: Request, res: Response): Promise<void> {
   try {
+    const idEncuesta = resolverIdEncuesta(req)
     const { metaGlobal, dimensiones } = req.body
     await pool.query(
-      "UPDATE encuestas SET metadata = jsonb_set(COALESCE(metadata, '{}'::jsonb), '{radarConfig}', $1::jsonb, true) WHERE id = 'enc-001'",
-      [JSON.stringify({ metaGlobal: metaGlobal || 85, dimensiones: dimensiones || [] })]
+      "UPDATE encuestas SET metadata = jsonb_set(COALESCE(metadata, '{}'::jsonb), '{radarConfig}', $1::jsonb, true) WHERE id = $2",
+      [JSON.stringify({ metaGlobal: metaGlobal || 85, dimensiones: dimensiones || [] }), idEncuesta]
     )
     res.json({ ok: true, mensaje: 'Configuración del radar guardada.' })
   } catch (error: any) {
@@ -82,8 +122,10 @@ export async function saveDashboardRadar(req: Request, res: Response): Promise<v
  */
 export async function restaurarDashboardRadar(req: Request, res: Response): Promise<void> {
   try {
+    const idEncuesta = resolverIdEncuesta(req)
     await pool.query(
-      "UPDATE encuestas SET metadata = metadata - 'radarConfig' WHERE id = 'enc-001'"
+      "UPDATE encuestas SET metadata = metadata - 'radarConfig' WHERE id = $1",
+      [idEncuesta]
     )
     res.json({ ok: true, mensaje: 'Configuración del radar restaurada.' })
   } catch (error: any) {
@@ -96,7 +138,11 @@ export async function restaurarDashboardRadar(req: Request, res: Response): Prom
  */
 export async function getGraficosAnclados(req: Request, res: Response): Promise<void> {
   try {
-    const resDb = await pool.query("SELECT COALESCE(metadata->'graficosAnclados', '[]'::jsonb) as graficos FROM encuestas WHERE id = 'enc-001'")
+    const idEncuesta = resolverIdEncuesta(req)
+    const resDb = await pool.query(
+      "SELECT COALESCE(metadata->'graficosAnclados', '[]'::jsonb) as graficos FROM encuestas WHERE id = $1",
+      [idEncuesta]
+    )
     const graficos = resDb.rows[0]?.graficos || []
     res.json(Array.isArray(graficos) ? graficos : [])
   } catch (error: any) {
@@ -109,8 +155,12 @@ export async function getGraficosAnclados(req: Request, res: Response): Promise<
  */
 export async function saveGraficoAnclado(req: Request, res: Response): Promise<void> {
   try {
+    const idEncuesta = resolverIdEncuesta(req)
     const nuevo = req.body
-    const resDb = await pool.query("SELECT COALESCE(metadata->'graficosAnclados', '[]'::jsonb) as graficos FROM encuestas WHERE id = 'enc-001'")
+    const resDb = await pool.query(
+      "SELECT COALESCE(metadata->'graficosAnclados', '[]'::jsonb) as graficos FROM encuestas WHERE id = $1",
+      [idEncuesta]
+    )
     let lista = resDb.rows[0]?.graficos || []
     if (!Array.isArray(lista)) lista = []
 
@@ -122,8 +172,8 @@ export async function saveGraficoAnclado(req: Request, res: Response): Promise<v
     }
 
     await pool.query(
-      "UPDATE encuestas SET metadata = jsonb_set(COALESCE(metadata, '{}'::jsonb), '{graficosAnclados}', $1::jsonb, true) WHERE id = 'enc-001'",
-      [JSON.stringify(lista)]
+      "UPDATE encuestas SET metadata = jsonb_set(COALESCE(metadata, '{}'::jsonb), '{graficosAnclados}', $1::jsonb, true) WHERE id = $2",
+      [JSON.stringify(lista), idEncuesta]
     )
     res.json({ ok: true, mensaje: 'Gráfico anclado guardado.' })
   } catch (error: any) {
@@ -136,14 +186,18 @@ export async function saveGraficoAnclado(req: Request, res: Response): Promise<v
  */
 export async function deleteGraficoAnclado(req: Request, res: Response): Promise<void> {
   try {
+    const idEncuesta = resolverIdEncuesta(req)
     const { id } = req.params
-    const resDb = await pool.query("SELECT COALESCE(metadata->'graficosAnclados', '[]'::jsonb) as graficos FROM encuestas WHERE id = 'enc-001'")
+    const resDb = await pool.query(
+      "SELECT COALESCE(metadata->'graficosAnclados', '[]'::jsonb) as graficos FROM encuestas WHERE id = $1",
+      [idEncuesta]
+    )
     let lista = resDb.rows[0]?.graficos || []
     if (Array.isArray(lista)) {
       lista = lista.filter((g: any) => g.id !== id)
       await pool.query(
-        "UPDATE encuestas SET metadata = jsonb_set(COALESCE(metadata, '{}'::jsonb), '{graficosAnclados}', $1::jsonb, true) WHERE id = 'enc-001'",
-        [JSON.stringify(lista)]
+        "UPDATE encuestas SET metadata = jsonb_set(COALESCE(metadata, '{}'::jsonb), '{graficosAnclados}', $1::jsonb, true) WHERE id = $2",
+        [JSON.stringify(lista), idEncuesta]
       )
     }
     res.json({ ok: true, mensaje: 'Gráfico desanclado.' })
@@ -151,4 +205,3 @@ export async function deleteGraficoAnclado(req: Request, res: Response): Promise
     res.json({ ok: true })
   }
 }
-

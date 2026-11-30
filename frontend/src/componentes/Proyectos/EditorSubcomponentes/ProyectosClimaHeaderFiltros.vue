@@ -66,30 +66,30 @@ const emit = defineEmits<{
           title="Crear Nuevo Bloque"
         >
           <Plus class="w-4 h-4 stroke-[2.5]" />
-          <span class="hidden lg:inline"></span>
-          <span class="lg:hidden">Bloque</span>
+          <span class="hidden lg:inline">Guía / Bloque</span>
+          <span class="lg:hidden">Guía</span>
         </button>
 
         <button
           type="button"
           @click="emit('autoEnlazarIA')"
           class="px-3 py-2 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer border border-slate-200 dark:border-slate-700"
-          title="Auto-Enlazar IA"
+          title="Auto-Enlazar IA / Probar"
         >
-         
-          <span class="hidden lg:inline">Auto-Enlazar</span>
-          <span class="lg:hidden">Auto</span>
+          <Sparkles class="w-4 h-4 text-sky-500" />
+          <span class="hidden lg:inline">Probar / Auto-Enlazar</span>
+          <span class="lg:hidden">Probar</span>
         </button>
 
         <button
           type="button"
           @click="emit('guardar')"
           class="px-3 py-2 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-extrabold flex items-center gap-1.5 transition-all cursor-pointer shadow-md active:scale-95 border border-cyan-400/30"
-          title="Guardar Encuesta"
+          title="Guardar y Publicar Encuesta"
         >
           <Save class="w-4 h-4" />
-          <span class="hidden lg:inline"></span>
-          <span class="lg:hidden">Guardar</span>
+          <span class="hidden lg:inline">Publicar</span>
+          <span class="lg:hidden">Publicar</span>
         </button>
       </div>
     </div>

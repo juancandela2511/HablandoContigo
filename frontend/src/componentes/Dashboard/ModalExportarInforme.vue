@@ -16,6 +16,7 @@ import {
   exportarPDFEjecutivo
 } from '@/services/generadorReportes'
 import { obtenerAnalisisDetalladoPdfOllama } from '@/asistenteOllama/servicioAsistenteOllama'
+import { extraerComentarioLibreValido } from '@/ia/menciones/filtroComentariosReales'
 import FirmaInformeModal from './FirmaInformeModal.vue'
 import FormularioPortadaInforme from './Modales/FormularioPortadaInforme.vue'
 import SelectorFormatoInforme from './Modales/SelectorFormatoInforme.vue'
@@ -41,8 +42,8 @@ const emit = defineEmits<{
 const { usuarioActual } = useAutenticacion()
 
 const nombreEmpresa = ref('Contigo call center 2025')
-const nombrePresentador = ref(usuarioActual.value?.nombre || 'Patricia Londoño Martinez.')
-const cargoPresentador = ref(usuarioActual.value?.rol || 'Coordinadora TH')
+const nombrePresentador = ref(usuarioActual.value?.nombre || 'Gestión Humana')
+const cargoPresentador = ref('RRHH')
 const fechaHoy = new Date().toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })
   .replace(/^\w/, c => c.toUpperCase())
 const fechaInforme = ref(fechaHoy)
@@ -129,14 +130,53 @@ const manejarExportarPDF = async () => {
       porcentaje: Math.round(d.valor <= 5 ? d.valor * 20 : d.valor)
     }))
 
+    const comentariosParaIA: Array<{ texto: string; pregunta?: string; calificacion?: number }> = []
+    ;(props.respuestas || []).forEach(r => {
+      ;(r.respuestas || []).forEach(item => {
+        const txt = extraerComentarioLibreValido(item)
+        if (txt && txt.length >= 3) {
+          comentariosParaIA.push({
+            texto: txt,
+            pregunta: item.textoPregunta || 'Comentario de evaluación',
+            calificacion: item.valor
+          })
+        }
+      })
+    })
+
+    const preguntasCriticasParaIA = [...(props.estadisticas.desgloseRespuestasDetalladas || [])]
+      .filter(p => p.totalRespuestas > 0 && p.promedio > 0)
+      .sort((a, b) => a.promedio - b.promedio)
+      .slice(0, 4)
+      .map(p => ({
+        pregunta: p.pregunta,
+        promedio: p.promedio,
+        categoria: p.categoria
+      }))
+
+    const personasMencionadasParaIA = (props.estadisticas.analisisPreguntasAbiertas?.personasProblema || [])
+      .map(p => ({
+        nombre: p.nombre,
+        menciones: p.conteoMenciones,
+        motivo: p.categoriaProblema || p.motivoDetallado
+      }))
+
+    const totalAlertasReales = (props.respuestas || []).reduce(
+      (acc, r) => acc + ((r.alertasDetectadas && r.alertasDetectadas.length > 0) ? 1 : 0),
+      0
+    ) || props.estadisticas.posiblesFallosAreas.length
+
     const informeDetalladoIA = await obtenerAnalisisDetalladoPdfOllama({
       empresa: nombreEmpresa.value,
       departamento: props.departamentoSeleccionado || 'General',
       indiceSalud: props.estadisticas.analisisConclusionesIA.indiceGeneralSalud,
       enps: props.estadisticas.enps.score,
       totalRespuestas: props.estadisticas.participacion.totalRespondieron,
-      totalAlertas: props.estadisticas.posiblesFallosAreas.length,
-      dimensiones: dimensionesParaIA
+      totalAlertas: totalAlertasReales,
+      dimensiones: dimensionesParaIA,
+      comentarios: comentariosParaIA,
+      preguntasCriticas: preguntasCriticasParaIA,
+      personasMencionadas: personasMencionadasParaIA
     })
 
     exportarPDFEjecutivo({

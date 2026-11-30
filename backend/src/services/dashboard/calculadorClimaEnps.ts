@@ -1,9 +1,41 @@
 /**
  * ============================================================================
- * CÁLCULO DE CLIMA LABORAL Y ENPS (calculadorClimaEnps.ts)
+ * CALCULADOR DE CLIMA LABORAL Y ENPS (services/dashboard/calculadorClimaEnps.ts)
  * ============================================================================
- * Procesa las respuestas de colaboradores, pondera preguntas válidas y
- * calcula los índices netos de clima laboral y lealtad organizacional (eNPS).
+ * 1. ¿QUÉ ES Y QUÉ HACE?
+ *    Procesa los envíos reales de la tabla `respuestas` para calcular el
+ *    Puntaje Promedio (escala 1.00 a 5.00), el Porcentaje Global de Clima
+ *    Laboral (0% a 100%) y el indicador eNPS (Employee Net Promoter Score).
+ *
+ * 2. ¿CÓMO FUNCIONA PASO A PASO?
+ *    - Paso 1: Si `registros.length === 0`, retorna todos los valores en `0` y
+ *      clasificación `'Sin Respuestas'`.
+ *    - Paso 2: Recorre cada respuesta enviada y filtra las preguntas de contexto
+ *      demográfico (`tiempo-empresa`, `antiguedad`, `area-departamento`,
+ *      `b6-p33-estudia`) para que no distorsionen el puntaje psicométrico.
+ *    - Paso 3: Normaliza el valor de cada pregunta a una escala de 1 a 5
+ *      (convirtiendo valores porcentuales 0-100 a 1-5 si aplica) y penaliza
+ *      automáticamente cualquier opción marcada con `esAlerta: true` (`1.0` si
+ *      la severidad es `'Crítica'`, o máximo `2.0` en otras severidades).
+ *    - Paso 4: Calcula el promedio general (`puntajePromedio`) y lo transforma
+ *      a base 100 (`porcentajeClimaLaboral = Math.round((puntajePromedio / 5) * 100)`).
+ *    - Paso 5: Clasifica cada envío según su puntaje neto en Promotor (`>= 4.4`),
+ *      Pasivo (`>= 3.4` y `< 4.4`) o Detractor (`< 3.4`), y calcula
+ *      `enps.score = % Promotores - % Detractores`.
+ *
+ * 3. DEPENDENCIAS Y LIBRERÍAS UTILIZADAS
+ *    - TypeScript nativo (cero dependencias externas).
+ *
+ * 4. ¿CON QUÉ ARCHIVOS ESTÁ CONECTADO? (Entradas / Salidas)
+ *    - Entradas: Recibe el arreglo `registros` desde `DashboardService.obtenerMetricasProyecto`
+ *      (`backend/src/services/dashboardService.ts`).
+ *    - Salidas: Retorna un objeto `ResultadoClimaEnps`.
+ *
+ * 5. NOTAS CLAVE PARA NUEVOS DESARROLLADORES
+ *    - La fórmula del eNPS organizacional oscila entre `-100` (todos detractores)
+ *      y `+100` (todos promotores). Un eNPS `>= 10` se considera `'Favorable'`
+ *      y `>= 50` `'Excelente'`.
+ * ============================================================================
  */
 
 export interface ResultadoClimaEnps {

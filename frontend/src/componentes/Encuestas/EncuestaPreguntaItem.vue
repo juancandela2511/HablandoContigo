@@ -17,6 +17,7 @@ import PreguntaTextoAbierto from './Preguntas/PreguntaTextoAbierto.vue'
 
 import EncuestaPreguntaProfundizacion from './Subcomponentes/EncuestaPreguntaProfundizacion.vue'
 import EncuestaProgresoNavegacion from './Subcomponentes/EncuestaProgresoNavegacion.vue'
+import IdentificacionVoluntaria from './Subcomponentes/IdentificacionVoluntaria.vue'
 
 const props = withDefaults(
   defineProps<{

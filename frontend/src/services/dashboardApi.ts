@@ -1,3 +1,35 @@
+/**
+ * ============================================================================
+ * SERVICIO DAO DE GRÁFICOS ANCLADOS Y RADAR DEL DASHBOARD (src/services/dashboardApi.ts)
+ * ============================================================================
+ *
+ * ¿QUÉ ES Y QUÉ HACE?
+ * Objeto de Acceso a Datos (DAO) estático que sincroniza con PostgreSQL los
+ * gráficos anclados personalizados del Dashboard (`/dashboard/graficos-anclados`)
+ * y la configuración de ejes/metas del Gráfico Radar (`/dashboard/radar`).
+ *
+ * ¿CÓMO FUNCIONA?
+ * - `obtenerGraficosAnclados()`, `guardarGraficoAnclado()` y `eliminarGraficoAnclado()`
+ *   gestionan el ciclo de vida de tarjetas gráficas ancladas por encuesta.
+ * - `obtenerConfiguracionRadar()`, `guardarConfiguracionRadar()` y
+ *   `restaurarConfiguracionRadar()` persisten la meta global y las dimensiones
+ *   radiales en el servidor.
+ * - Normaliza nombres de campos tanto en `camelCase` como en `snake_case`
+ *   provenientes de PostgreSQL.
+ *
+ * DEPENDENCIAS:
+ * - `solicitarApi` desde `@/services/api`
+ * - Tipos `GraficoAnclado` y `DimensionRadial` desde `@/shared/types/dashboard.types`
+ *
+ * CONEXIONES CON OTROS MÓDULOS:
+ * - Utilizado directamente por `src/Almacenes/useDashboardStats.ts` y componentes
+ *   del Dashboard analítico.
+ *
+ * NOTAS PARA DESARROLLADORES:
+ * - Todos los métodos capturan errores internamente y retornan valores seguros
+ *   (`[]`, `false` o `null`) para evitar bloqueos cuando el servidor no responde.
+ */
+
 import { solicitarApi } from '@/services/api'
 import type { GraficoAnclado, DimensionRadial } from '@/shared/types/dashboard.types'
 

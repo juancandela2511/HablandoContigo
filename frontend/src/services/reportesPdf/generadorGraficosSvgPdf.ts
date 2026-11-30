@@ -11,12 +11,23 @@ import type { PreguntaEncuesta } from '@/ia'
 import type { SegmentoGrafico } from '@/services/adaptadorRespuestasGraficos'
 import type { ParametrosReporte } from '@/services/generadorReportes'
 
+export function escaparHtml(texto: unknown): string {
+  const str = String(texto ?? '')
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 export function generarBloqueFirma(params: ParametrosReporte): string {
   if (!params.firmaDataUrl) return ''
-  const fechaFirma = params.fechaFirma || new Date().toISOString()
+  const fechaFirma = escaparHtml(params.fechaFirma || new Date().toISOString())
+  const firmaSegura = escaparHtml(params.firmaDataUrl)
   return `<section style="margin-top:32px;padding-top:16px;border-top:1px solid #cbd5e1;">
     <div style="font-weight:700;color:#0f172a;">Firma de validación</div>
-    <img src="${params.firmaDataUrl}" alt="Firma del responsable" style="display:block;max-width:260px;height:80px;object-fit:contain;object-position:left bottom;" />
+    <img src="${firmaSegura}" alt="Firma del responsable" style="display:block;max-width:260px;height:80px;object-fit:contain;object-position:left bottom;" />
     <div style="font-size:10px;color:#64748b;">Firmado el ${fechaFirma}</div>
   </section>`
 }
@@ -62,7 +73,7 @@ export function generarGraficoOpcionesRealesHtml(segmentos: SegmentoGrafico[], t
   if (validSlices.length === 0) {
     paths = `<circle cx="${cx}" cy="${cy}" r="${radio}" fill="#e2e8f0" />`
   } else if (validSlices.length === 1 && validSlices[0]) {
-    paths = `<circle cx="${cx}" cy="${cy}" r="${radio}" fill="${validSlices[0].color}" stroke="#ffffff" stroke-width="2.5" />`
+    paths = `<circle cx="${cx}" cy="${cy}" r="${radio}" fill="${escaparHtml(validSlices[0].color)}" stroke="#ffffff" stroke-width="2.5" />`
   } else {
     let anguloAcumulado = -90
     paths = validSlices.map(s => {
@@ -79,7 +90,7 @@ export function generarGraficoOpcionesRealesHtml(segmentos: SegmentoGrafico[], t
       const y2 = cy + radio * Math.sin(radFin)
       const granArco = anguloArco > 180 ? 1 : 0
 
-      return `<path d="M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${radio} ${radio} 0 ${granArco} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z" fill="${s.color}" stroke="#ffffff" stroke-width="2" />`
+      return `<path d="M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${radio} ${radio} 0 ${granArco} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z" fill="${escaparHtml(s.color)}" stroke="#ffffff" stroke-width="2" />`
     }).join('')
   }
 
@@ -88,15 +99,15 @@ export function generarGraficoOpcionesRealesHtml(segmentos: SegmentoGrafico[], t
         <div style="margin-bottom: 8px;">
           <div style="display: flex; align-items: center; justify-content: space-between; font-size: 12px; margin-bottom: 3px;">
             <div style="display: flex; align-items: center; gap: 8px;">
-              <span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background-color: ${s.color}; flex-shrink: 0;"></span>
-              <span style="color: #1e293b; font-weight: 700;">${s.etiqueta}</span>
+              <span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background-color: ${escaparHtml(s.color)}; flex-shrink: 0;"></span>
+              <span style="color: #1e293b; font-weight: 700;">${escaparHtml(s.etiqueta)}</span>
             </div>
             <div style="font-family: monospace; font-weight: 800; color: #0f172a;">
-              ${s.valor} resp. (${s.porcentaje}%)
+              ${Number(s.valor) || 0} resp. (${Number(s.porcentaje) || 0}%)
             </div>
           </div>
           <div style="width: 100%; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden;">
-            <div style="width: ${Math.max(s.porcentaje, s.valor > 0 ? 4 : 0)}%; height: 100%; background: ${s.color}; border-radius: 999px;"></div>
+            <div style="width: ${Math.max(Number(s.porcentaje) || 0, s.valor > 0 ? 4 : 0)}%; height: 100%; background: ${escaparHtml(s.color)}; border-radius: 999px;"></div>
           </div>
         </div>
       `).join('')
@@ -109,7 +120,7 @@ export function generarGraficoOpcionesRealesHtml(segmentos: SegmentoGrafico[], t
           ${paths}
           <circle cx="${cx}" cy="${cy}" r="${radio * 0.38}" fill="#ffffff" />
         </svg>
-        <span style="font-size: 11px; font-weight: 700; color: #64748b; margin-top: 4px;">Total: ${totalMuestras} respuesta(s)</span>
+        <span style="font-size: 11px; font-weight: 700; color: #64748b; margin-top: 4px;">Total: ${Number(totalMuestras) || 0} respuesta(s)</span>
       </div>
       <div style="flex: 1; max-height: 250px; overflow: hidden;">
         <div style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: #64748b; margin-bottom: 6px; letter-spacing: 0.5px;">

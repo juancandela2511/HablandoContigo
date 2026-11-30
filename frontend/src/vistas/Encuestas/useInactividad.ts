@@ -21,6 +21,9 @@ export function useInactividad(limiteSegundos = 15) {
       gain.connect(ctx.destination)
       osc.start()
       osc.stop(ctx.currentTime + 0.5)
+      setTimeout(() => {
+        ctx.close().catch(() => {})
+      }, 600)
     } catch {}
     if (navigator?.vibrate) navigator.vibrate([200, 100, 200, 100, 300])
   }

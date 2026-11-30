@@ -127,9 +127,10 @@ export function esPreguntaAbiertaClima(item: any): boolean {
 export function extraerComentarioLibreValido(item: any): string {
   if (!item) return ''
   const idP = String(item.idPregunta || '').toLowerCase().trim()
-  if (idP.includes('estudi') || idP.startsWith('b1-')) return ''
+  const txtP = String(item.textoPregunta || '').toLowerCase().trim()
 
-  // 1. Verificar campo explícito de comentario ("¿Por qué?" / Justificación)
+  // Solo ignorar la respuesta principal de "Especifica qué estudias" o antigüedad/área,
+  // pero si el usuario escribió un comentario de queja explícito en item.comentario, sí capturarlo
   if (item.comentario && typeof item.comentario === 'string') {
     const comTrim = item.comentario.trim()
     if (comTrim.length >= 3 && !esOpcionMultipleCerrada(comTrim)) {
@@ -137,8 +138,17 @@ export function extraerComentarioLibreValido(item: any): string {
     }
   }
 
-  // 2. Si es una pregunta abierta real, verificar item.respuesta
-  if (esPreguntaAbiertaClima(item) && item.respuesta && typeof item.respuesta === 'string') {
+  if (
+    idP === 'b6-p33b-que-estudia' ||
+    idP.startsWith('b1-p1') ||
+    txtP.includes('especifica qué estudias') ||
+    txtP.includes('cuánto tiempo llevas')
+  ) {
+    return ''
+  }
+
+  // 2. Si item.respuesta contiene un texto libre que NO es ninguna opción múltiple cerrada
+  if (item.respuesta && typeof item.respuesta === 'string') {
     const respTrim = item.respuesta.trim()
     if (respTrim.length >= 3 && !esOpcionMultipleCerrada(respTrim)) {
       return respTrim

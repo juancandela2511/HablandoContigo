@@ -1,9 +1,37 @@
 /**
  * ============================================================================
- * ALMACÉN UNIFICADO DE ESTADÍSTICAS DEL DASHBOARD (useDashboardStats.ts)
+ * ALMACÉN UNIFICADO DE ESTADÍSTICAS DEL DASHBOARD (src/Almacenes/useDashboardStats.ts)
  * ============================================================================
- * Orquesta los cálculos modulares de radar, eNPS, desglose de preguntas,
- * antigüedad y análisis de comentarios abiertos con IA.
+ *
+ * ¿QUÉ ES Y QUÉ HACE?
+ * Es el motor analítico reactivo del Dashboard. Transforma las respuestas
+ * anónimas de las encuestas en métricas ejecutivas: dimensiones del Gráfico
+ * Radar, indicador eNPS (Promotores, Pasivos, Detractores), matriz de calor por
+ * departamento, proyección de antigüedad/retención, desglose por pregunta y
+ * conclusiones psicosociales con detección de personas mencionadas.
+ *
+ * ¿CÓMO FUNCIONA?
+ * - Filtra reactivamente las respuestas según `departamentoFiltro` (`'todos'` o
+ *   un departamento específico).
+ * - Calcula propiedades computadas encadenadas apoyándose en los submódulos
+ *   matemáticos de `./estadisticas/*` y `calcularClimaGlobalDeRespuestas()`.
+ * - Sincroniza la configuración personalizada del Radar con PostgreSQL mediante
+ *   `DashboardApi.obtenerConfiguracionRadar()` y `guardarConfiguracionRadar()`.
+ *
+ * DEPENDENCIAS:
+ * - `vue` (`ref`, `computed`)
+ * - `@/Almacenes/useEncuestas`, `@/Almacenes/useTiposAlertas`, `@/Almacenes/useToast`
+ * - `@/services/calculadorClimaService`, `@/services/dashboardApi`
+ * - Submódulos en `./estadisticas/*`
+ *
+ * CONEXIONES CON OTROS MÓDULOS:
+ * - Re-exportado por `useEstadisticas.ts` y consumido por `DashboardView.vue`,
+ *   `generadorReportes.ts` y todos los widgets gráficos del Dashboard.
+ *
+ * NOTAS PARA DESARROLLADORES:
+ * - Todos los cálculos dentro de `computed()` son puros y reactivos; cualquier
+ *   nueva respuesta registrada en `useEncuestas` actualiza instantáneamente el
+ *   Dashboard sin necesidad de recargar la página.
  */
 
 import { ref, computed } from 'vue'

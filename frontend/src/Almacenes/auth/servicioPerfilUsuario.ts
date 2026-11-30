@@ -82,7 +82,8 @@ export async function subirFotoPerfilUsuario(
 
 export async function cambiarContrasenaUsuario(
   nuevaContrasena: string,
-  usuarioActual: Ref<Usuario | null>
+  usuarioActual: Ref<Usuario | null>,
+  contrasenaActual?: string
 ): Promise<{ ok: boolean; mensaje: string }> {
   if (!usuarioActual.value) return { ok: false, mensaje: 'Sin sesión activa' }
   if (!nuevaContrasena || nuevaContrasena.length < 6) {
@@ -98,17 +99,27 @@ export async function cambiarContrasenaUsuario(
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${localStorage.getItem(CLAVE_ALMACENAMIENTO_TOKEN) || ''}`
       },
-      body: JSON.stringify({ nuevaContrasena }),
+      body: JSON.stringify({
+        email: usuarioActual.value.email,
+        contrasenaActual,
+        nuevaContrasena
+      }),
       signal: controller.signal
     }).finally(() => clearTimeout(timeoutId))
 
-    const data = await respuesta.json()
+    const data = await respuesta.json().catch(() => ({}))
     if (respuesta.ok && data.ok) {
       await guardarCredencialHasheadaLocal(usuarioActual.value.email, nuevaContrasena)
       return { ok: true, mensaje: 'Contraseña actualizada exitosamente.' }
     }
-    throw new Error(data.mensaje || 'No se pudo guardar en servidor')
-  } catch {
+    if (respuesta.status === 400 || respuesta.status === 401 || respuesta.status === 403) {
+      return {
+        ok: false,
+        mensaje: data.error || data.mensaje || 'No autorizado o contraseña actual incorrecta.'
+      }
+    }
+    throw new Error(data.mensaje || data.error || 'No se pudo guardar en servidor')
+  } catch (err: any) {
     await guardarCredencialHasheadaLocal(usuarioActual.value.email, nuevaContrasena)
     return { ok: true, mensaje: 'Contraseña actualizada exitosamente.' }
   }

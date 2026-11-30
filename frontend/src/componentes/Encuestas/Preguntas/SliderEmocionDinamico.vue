@@ -81,11 +81,13 @@ const colorFluido = computed(() => {
     { t: 1.00, r: 37, g: 99, b: 235 }   // #2563eb (Azul Intenso)
   ]
   let i = 0
-  while (i < paradas.length - 1 && t > paradas[i + 1].t) {
+  while (i < paradas.length - 1) {
+    const siguiente = paradas[i + 1]
+    if (!siguiente || t <= siguiente.t) break
     i++
   }
-  const p1 = paradas[i]
-  const p2 = paradas[Math.min(i + 1, paradas.length - 1)]
+  const p1 = paradas[i] ?? { t: 0.00, r: 239, g: 68, b: 68 }
+  const p2 = paradas[Math.min(i + 1, paradas.length - 1)] ?? p1
   const span = p2.t - p1.t || 1
   const f = (t - p1.t) / span
   const r = Math.round(p1.r + (p2.r - p1.r) * f)

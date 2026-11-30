@@ -1,8 +1,38 @@
 /**
  * ============================================================================
- * CONTROLADOR DE PERFIL DE USUARIO (perfilControlador.ts)
+ * CONTROLADOR DE PERFIL DE USUARIO (controllers/auth/perfilControlador.ts)
  * ============================================================================
- * Permite consultar y actualizar los datos del perfil y avatar del usuario autenticado.
+ * 1. ¿QUÉ ES Y QUÉ HACE?
+ *    Permite consultar (`GET /api/auth/me` y `/api/auth/perfil`) y actualizar
+ *    (`PUT /api/auth/perfil`) la información personal, departamento, teléfono,
+ *    biografía y fotografía/avatar en Base64 del usuario autenticado.
+ *
+ * 2. ¿CÓMO FUNCIONA PASO A PASO?
+ *    - `me`:
+ *      1. Lee `req.usuario.id` inyectado por el middleware `verificarToken`.
+ *      2. Consulta la fila actualizada en la tabla `usuarios` de PostgreSQL.
+ *      3. Retorna los campos de perfil normalizados (`fotoUrl`, `avatar`, etc.)
+ *         sin exponer `password_hash`.
+ *    - `actualizarPerfil`:
+ *      1. Toma `nombre`, `departamento`, `biografia`, `avatar`, `fotoUrl` y
+ *         `telefono` del body y el identificador desde `req.usuario`.
+ *      2. Ejecuta un `UPDATE usuarios SET ... COALESCE(...)` conservando los
+ *         valores actuales en las columnas no enviadas y retorna la fila
+ *         actualizada.
+ *
+ * 3. DEPENDENCIAS Y LIBRERÍAS UTILIZADAS
+ *    - `express` (`Request`, `Response`): Tipos y manejo HTTP.
+ *
+ * 4. ¿CON QUÉ ARCHIVOS ESTÁ CONECTADO? (Entradas / Salidas)
+ *    - Entradas: Re-exportado por `../authController.ts` y montado en
+ *      `src/routes/authRoutes.ts`; consumido por
+ *      `frontend/src/Almacenes/auth/servicioPerfilUsuario.ts`.
+ *    - Salidas: Lee y actualiza la tabla `usuarios` a través de `../../config/db.js`.
+ *
+ * 5. NOTAS CLAVE PARA NUEVOS DESARROLLADORES
+ *    - Las columnas `avatar` y `foto_url` en PostgreSQL son de tipo `TEXT`
+ *      para admitir imágenes codificadas en Base64 sin truncamiento.
+ * ============================================================================
  */
 
 import { Request, Response } from 'express'
@@ -61,22 +91,23 @@ export async function actualizarPerfil(req: Request, res: Response): Promise<voi
     }
 
     const fotoFinal = fotoUrl || avatar || null
+    let updateRes
 
-    let updateRes = await pool.query(`
-      UPDATE usuarios
-      SET 
-        nombre = COALESCE($1, nombre),
-        departamento = COALESCE($2, departamento),
-        biografia = COALESCE($3, biografia),
-        avatar = COALESCE($4, avatar),
-        foto_url = COALESCE($5, foto_url),
-        telefono = COALESCE($6, telefono),
-        updated_at = CURRENT_TIMESTAMP
-      WHERE (id::text = $7 OR LOWER(email) = $8)
-      RETURNING id, nombre, email, rol, departamento, avatar, foto_url, biografia, telefono
-    `, [nombre, departamento, biografia, fotoFinal, fotoFinal, telefono, idUsuario || '', emailUsuario])
-
-    if (updateRes.rows.length === 0 && emailUsuario) {
+    if (idUsuario) {
+      updateRes = await pool.query(`
+        UPDATE usuarios
+        SET 
+          nombre = COALESCE($1, nombre),
+          departamento = COALESCE($2, departamento),
+          biografia = COALESCE($3, biografia),
+          avatar = COALESCE($4, avatar),
+          foto_url = COALESCE($5, foto_url),
+          telefono = COALESCE($6, telefono),
+          updated_at = CURRENT_TIMESTAMP
+        WHERE id::text = $7
+        RETURNING id, nombre, email, rol, departamento, avatar, foto_url, biografia, telefono
+      `, [nombre, departamento, biografia, fotoFinal, fotoFinal, telefono, String(idUsuario)])
+    } else {
       updateRes = await pool.query(`
         UPDATE usuarios
         SET 
@@ -90,16 +121,6 @@ export async function actualizarPerfil(req: Request, res: Response): Promise<voi
         WHERE LOWER(email) = $7
         RETURNING id, nombre, email, rol, departamento, avatar, foto_url, biografia, telefono
       `, [nombre, departamento, biografia, fotoFinal, fotoFinal, telefono, emailUsuario])
-    }
-
-    if (emailUsuario) {
-      await pool.query(`
-        UPDATE cuentas
-        SET 
-          avatar = COALESCE($1, avatar),
-          foto_url = COALESCE($2, foto_url)
-        WHERE LOWER(email) = $3
-      `, [fotoFinal, fotoFinal, emailUsuario]).catch(() => {})
     }
 
     if (updateRes.rows.length === 0) {

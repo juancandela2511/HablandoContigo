@@ -10,6 +10,7 @@
  */
 
 import { ref, readonly } from 'vue'
+import { obtenerApiBaseUrl } from '@/services/api'
 
 // ─── Constantes configurables ──────────────────────────────────────────────────
 
@@ -46,7 +47,7 @@ let vigilanciaActiva = false
 
 // ─── Helpers internos ─────────────────────────────────────────────────────────
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
+const API_URL = obtenerApiBaseUrl()
 const CLAVE_TOKEN = 'hablandocontigo_auth_token'
 
 function limpiarSesionLocal(): void {
@@ -55,10 +56,15 @@ function limpiarSesionLocal(): void {
 }
 
 async function ejecutarCierreSesion(): Promise<void> {
+  const token = typeof window !== 'undefined' ? localStorage.getItem(CLAVE_TOKEN) : null
   limpiarSesionLocal()
   
   try {
-    await fetch(`${API_URL}/auth/logout`, { method: 'POST' })
+    const headers: Record<string, string> = {}
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`
+    }
+    await fetch(`${API_URL}/auth/logout`, { method: 'POST', headers })
   } catch (e) {
     console.warn('[SesionSegura] Error notificando al backend:', e)
   }

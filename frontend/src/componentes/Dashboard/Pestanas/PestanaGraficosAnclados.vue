@@ -98,15 +98,21 @@ const graficosFiltrados = computed(() => {
 const extraerComentariosDeGrafico = (grafico: GraficoAnclado): string[] => {
   const comentarios: string[] = []
   props.respuestas.forEach((sesion: any) => {
-    (sesion.respuestas || []).forEach((item: any) => {
+    ;(sesion.respuestas || []).forEach((item: any) => {
       const matchId = item.idPregunta && (item.idPregunta === grafico.idPregunta || item.idPregunta.includes(grafico.idPregunta))
       const matchTexto = item.textoPregunta && grafico.textoPregunta && item.textoPregunta.trim().toLowerCase() === grafico.textoPregunta.trim().toLowerCase()
       if (matchId || matchTexto) {
         const com = (item.comentario || '').trim()
-        if (com && com.length > 2 && !comentarios.includes(com)) {
+        if (com && com.length >= 3 && !comentarios.includes(com)) {
           comentarios.push(com)
-        } else if (!item.comentario && typeof item.respuesta === 'string' && item.respuesta.trim().length > 8 && !comentarios.includes(item.respuesta.trim())) {
-          comentarios.push(item.respuesta.trim())
+        }
+        const preg = obtenerPreguntaDeGrafico(grafico)
+        const esAbierta = preg?.tipo === 'texto' || !preg?.opciones || preg.opciones.length === 0
+        if (esAbierta && typeof item.respuesta === 'string') {
+          const respTrim = item.respuesta.trim()
+          if (respTrim.length >= 3 && !comentarios.includes(respTrim)) {
+            comentarios.push(respTrim)
+          }
         }
       }
     })
@@ -118,11 +124,11 @@ const analizarComentariosDeGrafico = async (grafico: GraficoAnclado) => {
   const comentarios = extraerComentariosDeGrafico(grafico)
   if (comentarios.length === 0) {
     resumenesIAPorGrafico.value[grafico.id] = {
-      resumenGeneral: 'Sin comentarios escritos registrados en esta pregunta.',
-      sentimientoGeneral: 'Neutral',
-      temasDetectados: [],
-      totalComentariosAnalizados: 0,
-      generadoPorIA: false
+      totalComentarios: 0,
+      resumen: 'Sin comentarios escritos registrados en esta pregunta.',
+      sentimientoPredominante: 'Sin comentarios',
+      problemasPrincipales: [],
+      citasDirectas: []
     }
     return
   }
@@ -302,10 +308,10 @@ watch(
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-1.5">
               <span class="w-5 h-5 rounded-lg bg-sky-500/10 text-sky-500 flex items-center justify-center font-bold">
-               
+                <Bot class="w-3.5 h-3.5" />
               </span>
               <span class="text-xs font-black tracking-wide text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                
+                <span>Resumen IA de Comentarios</span>
                 <span
                   v-if="resumenesIAPorGrafico[grafico.id]?.sentimientoPredominante"
                   :class="[

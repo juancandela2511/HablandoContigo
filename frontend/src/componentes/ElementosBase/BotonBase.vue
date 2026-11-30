@@ -30,6 +30,7 @@ const props = withDefaults(
     deshabilitado?: boolean
     tipo?: 'button' | 'submit' | 'reset'
     bloqueCompleto?: boolean
+    anchoCompleto?: boolean
   }>(),
   {
     variante: 'primario',
@@ -38,7 +39,8 @@ const props = withDefaults(
     textoCarga: 'Cargando...',
     deshabilitado: false,
     tipo: 'button',
-    bloqueCompleto: false
+    bloqueCompleto: false,
+    anchoCompleto: false
   }
 )
 
@@ -90,15 +92,15 @@ const clasesVariante = computed(() => {
       'inline-flex items-center justify-center transition-all duration-200 cursor-pointer select-none active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100',
       clasesTamano,
       clasesVariante,
-      bloqueCompleto ? 'w-full' : ''
+      bloqueCompleto || anchoCompleto ? 'w-full' : ''
     ]"
   >
     <!-- Spinner durante el estado de carga -->
     <Loader2 v-if="cargando" class="w-4 h-4 animate-spin shrink-0" />
 
     <!-- Icono Izquierdo (Slot) -->
-    <span v-if="$slots.iconoIzquierdo && !cargando" class="shrink-0 flex items-center">
-      <slot name="iconoIzquierdo"></slot>
+    <span v-if="($slots.iconoIzquierdo || $slots.iconoIzquierda) && !cargando" class="shrink-0 flex items-center">
+      <slot name="iconoIzquierdo"><slot name="iconoIzquierda" /></slot>
     </span>
 
     <!-- Contenido Textual o Slot Principal -->
@@ -106,8 +108,8 @@ const clasesVariante = computed(() => {
     <span v-else class="truncate"><slot></slot></span>
 
     <!-- Icono Derecho (Slot) -->
-    <span v-if="$slots.iconoDerecho && !cargando" class="shrink-0 flex items-center">
-      <slot name="iconoDerecho"></slot>
+    <span v-if="($slots.iconoDerecho || $slots.iconoDerecha) && !cargando" class="shrink-0 flex items-center">
+      <slot name="iconoDerecho"><slot name="iconoDerecha" /></slot>
     </span>
   </button>
 </template>

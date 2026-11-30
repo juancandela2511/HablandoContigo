@@ -1,8 +1,38 @@
 /**
  * ============================================================================
- * CONTROLADOR DE HISTÓRICO DE PERIODOS (server/src/controllers/historicoController.ts)
+ * CONTROLADOR DE HISTÓRICO DE PERIODOS (controllers/historicoController.ts)
  * ============================================================================
- * Administra las consultas y cierres oficiales de periodo para comparativa anual.
+ * 1. ¿QUÉ ES Y QUÉ HACE?
+ *    Administra los cierres oficiales de periodos anuales o campañas de clima
+ *    laboral (`GET`, `POST`, `DELETE` en `/api/historico-periodos`),
+ *    permitiendo comparar la evolución histórica año tras año y revertir
+ *    finalizaciones de proyectos sin afectar cierres anteriores.
+ *
+ * 2. ¿CÓMO FUNCIONA PASO A PASO?
+ *    - `getHistoricoPeriodos`: Consulta la tabla `historico_periodos` mapeando
+ *      las columnas snake_case a camelCase y ordenando por `anio DESC, created_at DESC`.
+ *    - `createHistoricoPeriodo`:
+ *      1. Valida que `anio` y `tituloPeriodo` estén presentes en el body.
+ *      2. Genera un ID único `hist-${Date.now()}` e inserta la instantánea del
+ *         cierre incluyendo `desglose_bloques` en formato JSONB.
+ *    - `deleteHistoricoPeriodo`:
+ *      1. Recibe el `:id` del registro histórico por parámetro de ruta.
+ *      2. Ejecuta `DELETE FROM historico_periodos WHERE id = $1` (nunca borra
+ *         por `id_encuesta`, evitando eliminar otros cierres históricos del
+ *         mismo proyecto).
+ *
+ * 3. DEPENDENCIAS Y LIBRERÍAS UTILIZADAS
+ *    - `express` (`Request`, `Response`): Manejo HTTP.
+ *
+ * 4. ¿CON QUÉ ARCHIVOS ESTÁ CONECTADO? (Entradas / Salidas)
+ *    - Entradas: Invocado por `backend/src/routes/historicoRoutes.ts`.
+ *    - Salidas: Lee y escribe en la tabla `historico_periodos` de PostgreSQL
+ *      mediante `../config/db.js`.
+ *
+ * 5. NOTAS CLAVE PARA NUEVOS DESARROLLADORES
+ *    - La columna `desglose_bloques` es `JSONB` y almacena el puntaje obtenido
+ *      en cada bloque del cuestionario en el momento exacto del cierre.
+ * ============================================================================
  */
 
 import { Request, Response } from 'express'

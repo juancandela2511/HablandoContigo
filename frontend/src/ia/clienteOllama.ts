@@ -1,7 +1,10 @@
 /**
- * Cliente de Conexión Local con Ollama
- * Endpoint: http://localhost:11434
+ * Cliente de Conexión con Ollama IA
+ * En producción prioriza el proxy seguro del backend (/api/ia) a menos que
+ * VITE_OLLAMA_URL esté explícitamente configurado.
  */
+
+import { obtenerApiBaseUrl } from '@/services/api'
 
 const STORAGE_URL = 'hablandocontigo_ollama_url'
 const STORAGE_MODELO = 'hablandocontigo_ollama_modelo'
@@ -11,7 +14,11 @@ export function obtenerUrlOllama(): string {
     const custom = localStorage.getItem(STORAGE_URL)
     if (custom?.trim()) return custom.trim().replace(/\/+$/, '')
   } catch {}
-  return (import.meta.env.VITE_OLLAMA_URL as string) || 'http://localhost:11434'
+  const envUrl = import.meta.env.VITE_OLLAMA_URL as string | undefined
+  if (envUrl && envUrl.trim()) {
+    return envUrl.trim().replace(/\/+$/, '')
+  }
+  return ''
 }
 
 export function guardarUrlOllama(url: string) {
@@ -38,16 +45,28 @@ let ultimoFalloOllamaTs = 0
 const COOLDOWN_FALLO_MS = 60000
 
 export async function verificarOllama(): Promise<{ conectado: boolean; modelos: string[]; error?: string }> {
+  const urlDirecta = obtenerUrlOllama()
   try {
-    const res = await fetch(`${obtenerUrlOllama()}/api/tags`, { method: 'GET', signal: AbortSignal.timeout(2000) })
-    if (res.ok) {
-      ultimoFalloOllamaTs = 0
-      const data = await res.json()
-      const modelos = (data?.models || []).map((m: any) => m.name || m.model || '')
-      return { conectado: true, modelos }
+    if (urlDirecta) {
+      const res = await fetch(`${urlDirecta}/api/tags`, { method: 'GET', signal: AbortSignal.timeout(2000) })
+      if (res.ok) {
+        ultimoFalloOllamaTs = 0
+        const data = await res.json()
+        const modelos = (data?.models || []).map((m: any) => m.name || m.model || '')
+        return { conectado: true, modelos }
+      }
+      ultimoFalloOllamaTs = Date.now()
+      return { conectado: false, modelos: [], error: `Código ${res.status}` }
     }
-    ultimoFalloOllamaTs = Date.now()
-    return { conectado: false, modelos: [], error: `Código ${res.status}` }
+
+    const apiUrl = obtenerApiBaseUrl()
+    const resBackend = await fetch(`${apiUrl}/ia/estado`, { method: 'GET', signal: AbortSignal.timeout(2000) })
+    if (resBackend.ok) {
+      ultimoFalloOllamaTs = 0
+      const data = await resBackend.json()
+      return { conectado: Boolean(data?.conectado ?? true), modelos: data?.modelos || [obtenerModeloOllama()] }
+    }
+    return { conectado: false, modelos: [], error: 'Servicio IA en modo respaldo' }
   } catch (err: any) {
     ultimoFalloOllamaTs = Date.now()
     return { conectado: false, modelos: [], error: err?.message || 'Ollama desconectado' }
@@ -58,9 +77,13 @@ export async function consultarOllama(prompt: string, modeloCustom?: string): Pr
   if (Date.now() - ultimoFalloOllamaTs < COOLDOWN_FALLO_MS) {
     return null
   }
+  const urlDirecta = obtenerUrlOllama()
+  if (!urlDirecta) {
+    return null
+  }
   const model = modeloCustom || obtenerModeloOllama()
   try {
-    const res = await fetch(`${obtenerUrlOllama()}/api/generate`, {
+    const res = await fetch(`${urlDirecta}/api/generate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

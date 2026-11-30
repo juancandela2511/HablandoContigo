@@ -50,7 +50,7 @@ const validarYSubirArchivo = (archivo: File) => {
 const manejarCargaFoto = (evento: Event) => {
   const elementoInput = evento.target as HTMLInputElement
   const archivos = elementoInput.files
-  if (!archivos || archivos.length === 0) return
+  if (!archivos || !archivos[0]) return
   validarYSubirArchivo(archivos[0])
   elementoInput.value = ''
 }
@@ -59,7 +59,7 @@ const manejarSoltarFoto = (evento: DragEvent) => {
   arrastrandoSobre.value = false
   if (props.subiendo) return
   const archivos = evento.dataTransfer?.files
-  if (archivos && archivos.length > 0) {
+  if (archivos && archivos[0]) {
     validarYSubirArchivo(archivos[0])
   }
 }

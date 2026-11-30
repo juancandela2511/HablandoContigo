@@ -1,3 +1,44 @@
+# ============================================================================
+# DOCKERFILE FRONTEND MULTI-ETAPA — HABLANDO CONTIGO (docker/Dockerfile.frontend)
+# ============================================================================
+# 1. ¿QUÉ ES Y QUÉ HACE?
+#    Receta de construcción multi-etapa (Multi-Stage Build) para compilar la
+#    aplicación web Frontend (Vue 3.5 + Vite 8 + TypeScript) y servirla en
+#    producción mediante un servidor web Nginx de alto rendimiento que actúa
+#    además como Proxy Inverso hacia el contenedor del Backend.
+#
+# 2. ¿CÓMO FUNCIONA PASO A PASO?
+#    - Etapa 1 (`build-stage` con `node:22-alpine`):
+#      1. Define `VITE_API_URL=/api` para que todas las peticiones HTTP del
+#         navegador se dirijan a la ruta relativa `/api` del mismo origen.
+#      2. Copia el código fuente de `./frontend`, limpia artefactos previos
+#         (`node_modules`, `dist`), instala dependencias (`npm install`),
+#         asegura permisos de ejecución en `node_modules/.bin` y genera el
+#         empaquetado estático optimizado con `npm run build` (`/app/dist`).
+#    - Etapa 2 (`production-stage` con `nginx:alpine`):
+#      1. Copia únicamente los archivos estáticos compilados (`/app/dist`)
+#         hacia `/usr/share/nginx/html`.
+#      2. Copia `frontend/nginx.conf` en `/etc/nginx/conf.d/default.conf` para
+#         habilitar soporte de rutas SPA (`try_files`) y redirección `/api/`
+#         hacia `http://backend:3000/api/`.
+#      3. Expone el puerto 80 y ejecuta Nginx en primer plano.
+#
+# 3. DEPENDENCIAS Y LIBRERÍAS UTILIZADAS
+#    - Imágenes base: `node:22-alpine` (compilación) y `nginx:alpine` (producción).
+#    - Bundler: Vite 8 + `@vitejs/plugin-vue` + TailwindCSS 4.
+#
+# 4. ¿CON QUÉ ARCHIVOS ESTÁ CONECTADO? (Entradas / Salidas)
+#    - Entradas: Invocado por `docker-compose.yml` con contexto `./frontend`;
+#      consume `frontend/package.json`, `frontend/nginx.conf` y `frontend/src/**`.
+#    - Salidas: Contenedor `hablandocontigo_frontend` expuesto en el puerto 8085
+#      del host (puerto 80 interno).
+#
+# 5. NOTAS CLAVE PARA NUEVOS DESARROLLADORES
+#    - Si modificas variables `VITE_*`, recuerda que Vite las incrusta en tiempo
+#      de compilación (`npm run build`), por lo que debes reconstruir la imagen
+#      con `docker compose up -d --build frontend`.
+# ============================================================================
+
 FROM node:22-alpine AS build-stage
 WORKDIR /app
 ARG VITE_API_URL=/api

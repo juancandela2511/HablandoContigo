@@ -1,13 +1,33 @@
 /**
  * ============================================================================
- * ALMACÉN DE CUENTAS ADMINISTRATIVAS — POSTGRESQL & API NATIVA (useCuentas.ts)
+ * ALMACÉN DE CUENTAS ADMINISTRATIVAS — POSTGRESQL & API NATIVA (src/Almacenes/useCuentas.ts)
  * ============================================================================
  *
- * POLÍTICA DE SEGURIDAD:
- * - Cero credenciales ni cuentas hardcodeadas en texto plano en el cliente.
- * - Toda la persistencia y lectura se delega al backend Express + PostgreSQL.
- * - Las contraseñas son hasheadas con pgcrypto Blowfish / bcrypt en el servidor.
- * - Sin dependencias de clientes locales o localStorage para datos de usuarios.
+ * ¿QUÉ ES Y QUÉ HACE?
+ * Gestiona el directorio de cuentas administrativas de la plataforma, la matriz
+ * de permisos por rol (`PERMISOS_POR_ROL`), la validación estricta de dominios
+ * corporativos autorizados (`@ontime.es`, etc.) y las operaciones CRUD contra
+ * PostgreSQL (`/api/cuentas` y `/api/auth/cambiar-contrasena`).
+ *
+ * ¿CÓMO FUNCIONA?
+ * - Inicializa `cuentas` con hidratación local inmediata (`cargarCuentasLocales()`)
+ *   y sincroniza con PostgreSQL a través de `cargarCuentasDesdePostgres()`.
+ * - `crearCuenta()`, `editarCuenta()`, `eliminarCuenta()`, `cambiarEstadoCuenta()`
+ *   y `cambiarContrasenaUsuario()` delegan la persistencia al backend Express,
+ *   donde las contraseñas se cifran con `pgcrypto` (Blowfish/bcrypt).
+ *
+ * DEPENDENCIAS:
+ * - `vue` (`ref`, `computed`)
+ * - `@/services/api` (`apiServicio`, `obtenerApiBaseUrl`)
+ * - `@/Almacenes/useToast`
+ *
+ * CONEXIONES CON OTROS MÓDULOS:
+ * - Consumido por las vistas y modales de gestión de cuentas en `DashboardView.vue`,
+ *   `src/componentes/Cuentas/*` y `PerfilPermisosCard.vue`.
+ *
+ * NOTAS PARA DESARROLLADORES:
+ * - Para autorizar un nuevo dominio de correo empresarial, agrégalo al arreglo
+ *   constante `DOMINIOS_EMPRESA_PERMITIDOS`.
  */
 
 import { ref, computed } from 'vue'
@@ -16,7 +36,7 @@ import { useToast } from '@/Almacenes/useToast'
 
 const { mostrarError, mostrarExito } = useToast()
 
-export type RolCuenta = 'Super Administrador' | 'Adminsitrador General' | 'Administrador' | 'Supervisor' | 'Analista RRHH'
+export type RolCuenta = 'Super Administrador' | 'Administrador' | 'Supervisor' | 'Analista RRHH'
 export type EstadoCuenta = 'Activo' | 'Inactivo' | 'Pendiente'
 
 export interface PermisosRol {
@@ -32,11 +52,6 @@ export interface PermisosRol {
 
 export const PERMISOS_POR_ROL: Record<RolCuenta, PermisosRol> = {
   'Super Administrador': {
-    proyectos: true, dashboard: true, alertas: true,
-    cuentas: true, cambiarContrasenasOtros: true, configuracion: true,
-    editarEncuestaClima: true
-  },
-  'Adminsitrador General': {
     proyectos: true, dashboard: true, alertas: true,
     cuentas: true, cambiarContrasenasOtros: true, configuracion: true,
     editarEncuestaClima: true
@@ -97,32 +112,19 @@ export interface CuentaAdmin {
   fotoUrl?: string
 }
 
-const CLAVE_STORAGE_CUENTAS = 'hablandocontigo_cuentas_corporativas_v1'
+const CLAVE_STORAGE_CUENTAS = 'hablandocontigo_cuentas_corporativas_v2'
 
 const CUENTAS_POR_DEFECTO: CuentaAdmin[] = [
   {
-    id: 'usr-superadmin-001',
+    id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
     nombre: 'Juan Sebastián Candela',
-    email: 'jscandela@ontime.es',
+    email: 'Jscandela@ontime.es',
     rol: 'Super Administrador',
-    departamento: 'Dirección de Tecnología & Analítica',
+    departamento: 'Tecnología & Soporte TI',
     estado: 'Activo',
     verificado: true,
     avatar: 'JC',
     fechaCreacion: '15 ene 2026',
-    ultimoAcceso: 'Reciente',
-    encuestasAsignadas: 1
-  },
-  {
-    id: 'usr-admin-002',
-    nombre: 'Patricia Londoño',
-    email: 'patricia.londono@ontime.es',
-    rol: 'Super Administrador',
-    departamento: 'Dirección de Talento Humano (RRHH)',
-    estado: 'Activo',
-    verificado: true,
-    avatar: 'PL',
-    fechaCreacion: '20 ene 2026',
     ultimoAcceso: 'Reciente',
     encuestasAsignadas: 1
   }
@@ -207,8 +209,8 @@ export function useCuentas() {
   const cuentasInactivas = computed(() => cuentas.value.filter(c => c.estado === 'Inactivo').length)
   const cuentasPendientes = computed(() => cuentas.value.filter(c => c.estado === 'Pendiente').length)
   const cuentasPorRol = computed(() => ({
-    superAdmin: cuentas.value.filter(c => c.rol === 'Super Administrador' || (c.rol as string) === 'Adminsitrador General').length,
-    administradores: cuentas.value.filter(c => c.rol === 'Administrador').length,
+    superAdmin: cuentas.value.filter(c => c.rol === 'Super Administrador').length,
+    administradores: cuentas.value.filter(c => c.rol === 'Administrador' || (c.rol as string) === 'Adminsitrador General').length,
     supervisores: cuentas.value.filter(c => c.rol === 'Supervisor').length,
     analistas: cuentas.value.filter(c => c.rol === 'Analista RRHH').length
   }))

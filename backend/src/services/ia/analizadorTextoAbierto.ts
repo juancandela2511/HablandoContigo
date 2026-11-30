@@ -2,8 +2,39 @@
  * ============================================================================
  * ANALIZADOR DE SENTIMIENTO Y ALERTAS PSICOSOCIALES (analizadorTextoAbierto.ts)
  * ============================================================================
- * Analiza respuestas abiertas de colaboradores mediante LLM y motor heurístico
- * resiliente en español.
+ * 1. ¿QUÉ ES Y QUÉ HACE?
+ *    Analiza los comentarios de texto libre escritos por los colaboradores
+ *    durante la encuesta para determinar su sentimiento (`'Buena'`, `'Mala'`,
+ *    `'Neutra'`), su puntaje estimado (1 a 5), el tema principal, las palabras
+ *    clave y si constituye una alerta psicosocial crítica (`acoso`,
+ *    `depresion`, `renuncia_inminente` o `burnout`).
+ *
+ * 2. ¿CÓMO FUNCIONA PASO A PASO?
+ *    - Paso 1: Si el texto está vacío, retorna clasificación `'Neutra'` con
+ *      puntaje `3.0` y `esAlerta: false`.
+ *    - Paso 2: Ejecuta primero los 4 detectores léxicos deterministas por
+ *      expresiones regulares (`tieneAcoso`, `tieneDepresion`, `tieneRenuncia`,
+ *      `tieneBurnout`) para garantizar que ninguna alerta grave pase
+ *      desapercibida.
+ *    - Paso 3: Consulta a Ollama (`consultarOllamaJson`, timeout 5 s) para
+ *      enriquecer la clasificación semántica, el puntaje y el resumen del tópico.
+ *    - Paso 4: Si Ollama no está disponible, aplica el motor heurístico de
+ *      polaridad en español evaluando vocabulario negativo/positivo y retorna
+ *      el objeto `AnalisisSentimientoRespuesta`.
+ *
+ * 3. DEPENDENCIAS Y LIBRERÍAS UTILIZADAS
+ *    - `./clienteOllama.js` (`consultarOllamaJson`).
+ *
+ * 4. ¿CON QUÉ ARCHIVOS ESTÁ CONECTADO? (Entradas / Salidas)
+ *    - Entradas: Invocado por `IAService.analizarTextoAbierto` en
+ *      `backend/src/services/iaService.ts` (`POST /api/ia/analizar-respuesta`).
+ *    - Salidas: Retorna `Promise<AnalisisSentimientoRespuesta>`.
+ *
+ * 5. NOTAS CLAVE PARA NUEVOS DESARROLLADORES
+ *    - La detección de `esAlerta` y `tipoAlerta` se calcula antes de llamar a
+ *      Ollama y prevalece siempre, asegurando cero falsos negativos en casos
+ *      de acoso o riesgo emocional severo.
+ * ============================================================================
  */
 
 import { consultarOllamaJson } from './clienteOllama.js'

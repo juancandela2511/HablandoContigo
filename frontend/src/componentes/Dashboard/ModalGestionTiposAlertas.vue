@@ -102,7 +102,7 @@ const procesarEliminarAlerta = (id: string) => {
           class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
         >
           <Plus class="w-3.5 h-3.5" />
-          <span>{{ mostrandoFormularioCrear ? 'Ocultar Formulario' : '' }}</span>
+          <span>{{ mostrandoFormularioCrear ? 'Cerrar Formulario' : 'Nueva Alerta' }}</span>
         </button>
       </div>
 

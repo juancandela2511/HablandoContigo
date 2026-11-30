@@ -163,6 +163,7 @@ const estadisticas = computed(() => {
       texto: opc.texto,
       valor: opc.valor,
       esAlerta: opc.esAlerta,
+      color: opc.color,
       conteo,
       porcentaje
     }
@@ -201,12 +202,23 @@ const respuestasAbiertasPregunta = computed(() => {
 const analisisPreguntaAbierta = computed(() => {
   if (!mostrarStats.value) {
     return {
+      totalComentarios: 0,
+      resumen: 'Sin respuestas registradas todavía para esta pregunta.',
+      sentimientoPredominante: 'Sin comentarios' as const,
+      problemasPrincipales: [] as string[],
+      citasDirectas: [] as string[],
       sentimientoGeneral: 'Neutral',
-      temasDetectados: [],
+      temasDetectados: [] as string[],
       resumenGeneral: 'Sin respuestas registradas todavía para esta pregunta.'
     }
   }
-  return sintetizarComentariosLocalmente(props.pregunta.texto, respuestasAbiertasPregunta.value)
+  const sintesis = sintetizarComentariosLocalmente(props.pregunta.texto, respuestasAbiertasPregunta.value)
+  return {
+    ...sintesis,
+    sentimientoGeneral: sintesis.sentimientoPredominante,
+    temasDetectados: sintesis.problemasPrincipales,
+    resumenGeneral: sintesis.resumen
+  }
 })
 
 const numAlertas = computed(() => {
@@ -543,7 +555,13 @@ const handleDblClick = () => {
         </div>
 
         <!-- Caso 1: Preguntas de Selección Múltiple con Barras de Distribución -->
-        <div v-if="estadisticas.tieneRespuestas && pregunta.tipo !== 'texto'" class="space-y-2"><GraficosAncladosVisualizador v-if="tipoGraficoEfectivo === 'pastel'" :idPregunta="pregunta.id" :textoPregunta="pregunta.texto" tipoGrafico="pastel" />
+        <div v-if="estadisticas.tieneRespuestas && pregunta.tipo !== 'texto'" class="space-y-2">
+          <GraficosAncladosVisualizador
+            v-if="tipoGraficoEfectivo === 'pastel'"
+            tipoGrafico="pastel"
+            :segmentos="estadisticas.desgloseOpciones.map((o, idx) => ({ etiqueta: o.texto, valor: o.conteo, porcentaje: o.porcentaje, color: o.color || resolverColorExactoOpcion(o, idx, estadisticas.desgloseOpciones.length) }))"
+            :totalMuestras="estadisticas.total"
+          />
           <div
             v-for="opc in estadisticas.desgloseOpciones"
             v-show="tipoGraficoEfectivo !== 'pastel'"

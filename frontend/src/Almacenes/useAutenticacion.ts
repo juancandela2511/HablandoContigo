@@ -1,8 +1,35 @@
 /**
  * ============================================================================
- * ALMACÉN DE AUTENTICACIÓN Y SESIÓN ADMINISTRATIVA (useAutenticacion.ts)
+ * ALMACÉN DE AUTENTICACIÓN Y SESIÓN ADMINISTRATIVA (src/Almacenes/useAutenticacion.ts)
  * ============================================================================
- * Orquestador principal de inicio de sesión, guardias RBAC y cierre de sesión en español.
+ *
+ * ¿QUÉ ES Y QUÉ HACE?
+ * Es el almacén reactivo singleton que gestiona la identidad del usuario
+ * administrativo autenticado, el ciclo de vida del token JWT, el cálculo de
+ * permisos por rol (RBAC), la actualización de perfil/fotografía en PostgreSQL,
+ * el cambio de contraseña y el cierre o desactivación de sesión.
+ *
+ * ¿CÓMO FUNCIONA?
+ * - Mantiene `usuarioActual` hidratado inicialmente desde `localStorage` para
+ *   persistir la sesión al recargar el navegador.
+ * - `iniciarSesion()` envía las credenciales a `POST /api/auth/login` con un
+ *   timeout rápido de 3.5s y, si el servidor está fuera de línea, activa
+ *   `autenticarContingenciaCorporativa()` como respaldo seguro.
+ * - `permisosUsuario` calcula de forma reactiva los privilegios del rol activo
+ *   (`Super Administrador`, `Administrador`, `Supervisor`, `Analista RRHH`).
+ *
+ * DEPENDENCIAS:
+ * - `vue` (`ref`, `computed`)
+ * - `@/Almacenes/useToast` y `@/services/api` (`obtenerApiBaseUrl`)
+ * - Submódulos `./auth/tiposAuth`, `./auth/servicioPerfilUsuario` y `./auth/respaldoCorporativo`
+ *
+ * CONEXIONES CON OTROS MÓDULOS:
+ * - Consumido por `App.vue`, `router/index.ts` (guardias RBAC `beforeEach`),
+ *   `LoginView.vue`, `ConfiguracionView.vue`, `Menu.vue` y `DashboardView.vue`.
+ *
+ * NOTAS PARA DESARROLLADORES:
+ * - Se exporta tanto `useAutenticacion` como su alias `useAuth` para mantener
+ *   compatibilidad con todos los componentes del sistema.
  */
 
 import { ref, computed } from 'vue'
@@ -83,7 +110,12 @@ export function useAutenticacion() {
 
       const usuarioValido: Usuario = data.usuario
       const guardadoLocal = obtenerPerfilActualizadoLocal(usuarioValido.email) || {}
-      usuarioActual.value = { ...usuarioValido, ...guardadoLocal }
+      usuarioActual.value = {
+        ...usuarioValido,
+        ...guardadoLocal,
+        id: usuarioValido.id,
+        rol: usuarioValido.rol
+      }
 
       if (data.token) localStorage.setItem(CLAVE_ALMACENAMIENTO_TOKEN, data.token)
       localStorage.setItem(CLAVE_ALMACENAMIENTO_SESION, JSON.stringify(usuarioActual.value))
@@ -120,8 +152,8 @@ export function useAutenticacion() {
     return res
   }
 
-  const cambiarContrasena = async (nueva: string) => {
-    const res = await cambiarContrasenaUsuario(nueva, usuarioActual)
+  const cambiarContrasena = async (nueva: string, contrasenaActual?: string) => {
+    const res = await cambiarContrasenaUsuario(nueva, usuarioActual, contrasenaActual)
     if (res.ok) mostrarExito('Contraseña Actualizada', 'Tu contraseña fue guardada con éxito.')
     return res
   }
@@ -140,6 +172,26 @@ export function useAutenticacion() {
     }
   }
 
+  const desactivarCuenta = async (motivoOClave?: string): Promise<{ ok: boolean; mensaje: string }> => {
+    try {
+      const token = localStorage.getItem(CLAVE_ALMACENAMIENTO_TOKEN) || ''
+      await fetch(`${API_URL}/auth/desactivar`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({
+          email: usuarioActual.value?.email,
+          motivo: motivoOClave
+        })
+      }).catch(() => null)
+    } finally {
+      await cerrarSesion()
+    }
+    return { ok: true, mensaje: 'Cuenta desactivada y sesión cerrada.' }
+  }
+
   return {
     usuarioActual, estaAutenticado, esSuperAdmin, permisosUsuario, cargando, errorAutenticacion,
     iniciarSesion,
@@ -152,7 +204,7 @@ export function useAutenticacion() {
     emailPrimerIngreso,
     cerrarModalPrimerIngreso: () => { requiereCambioClavePrimerIngreso.value = false },
     actualizarClavePrimerIngreso: async (_email: string, nuevaClave: string) => cambiarContrasena(nuevaClave),
-    desactivarCuenta: async (_clave?: string) => { await cerrarSesion(); return { ok: true, mensaje: 'Cuenta cerrada.' } }
+    desactivarCuenta
   }
 }
 

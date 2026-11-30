@@ -29,13 +29,14 @@ export interface Usuario {
 
 export function obtenerUsuarioInicial(): Usuario | null {
   if (typeof window === 'undefined') return null
+  const tokenGuardado = window.localStorage.getItem(CLAVE_ALMACENAMIENTO_TOKEN)
   const sesionGuardada = window.localStorage.getItem(CLAVE_ALMACENAMIENTO_SESION)
-  if (sesionGuardada) {
+  if (tokenGuardado && sesionGuardada) {
     try {
       const u = JSON.parse(sesionGuardada)
       if (u?.email) {
         const local = obtenerPerfilActualizadoLocal(u.email)
-        return local ? { ...u, ...local } : u
+        return local ? { ...u, ...local, id: u.id, rol: u.rol } : u
       }
       return u
     } catch {}

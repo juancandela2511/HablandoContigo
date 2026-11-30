@@ -2,9 +2,33 @@
  * ============================================================================
  * SERVICIO DE CRIPTOGRAFÍA Y SEGURIDAD (src/services/cryptoService.ts)
  * ============================================================================
- * Proporciona funciones de encriptación de grado militar (AES-GCM 256 bits),
- * hashing irreversible (SHA-256) para anonimizar identificadores de colaboradores
- * y limpieza profunda de rastros de credenciales en almacenamiento local.
+ *
+ * ¿QUÉ ES Y QUÉ HACE?
+ * Proporciona utilidades criptográficas basadas en el estándar Web Crypto API
+ * (`crypto.subtle`): hashing irreversible SHA-256 para anonimizar identificadores
+ * de dispositivos, cifrado/descifrado simétrico AES-GCM de 256 bits con derivación
+ * de clave PBKDF2 (100.000 iteraciones) y purga profunda de rastros sensibles en
+ * `localStorage` / `sessionStorage`.
+ *
+ * ¿CÓMO FUNCIONA?
+ * - `sha256(texto)` genera un digest hexadecimal de 64 caracteres (con fallback
+ *   determinista si se ejecuta fuera de un contexto HTTPS seguro).
+ * - `encriptarAES()` y `desencriptarAES()` empaquetan `salt (16B) + iv (12B) +
+ *   ciphertext` codificados en Base64.
+ * - `depurarRastrosLocales()` elimina llaves obsoletas o tablas mock que puedan
+ *   comprometer la confidencialidad en el navegador.
+ *
+ * DEPENDENCIAS:
+ * - API nativa del navegador `window.crypto.subtle`, `TextEncoder`, `TextDecoder`.
+ *
+ * CONEXIONES CON OTROS MÓDULOS:
+ * - Consumido por `useEncuestas.ts` (`depurarRastrosLocales`), `uuidService.ts`
+ *   y los servicios de anonimización de respuestas de colaboradores.
+ *
+ * NOTAS PARA DESARROLLADORES:
+ * - `crypto.subtle` está disponible únicamente en contextos seguros (`https://`
+ *   o `http://localhost`). Mantén siempre los bloques de fallback por si se
+ *   accede mediante IP en red LAN durante pruebas.
  */
 
 /**

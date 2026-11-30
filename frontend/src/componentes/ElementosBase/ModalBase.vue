@@ -116,7 +116,9 @@ onBeforeUnmount(() => {
                     {{ titulo }}
                     <slot name="insignia"></slot>
                   </h3>
-                  
+                  <p v-if="subtitulo" class="text-xs text-slate-500 dark:text-neutral-400 mt-0.5 line-clamp-2">
+                    {{ subtitulo }}
+                  </p>
                 </div>
               </div>
             </slot>

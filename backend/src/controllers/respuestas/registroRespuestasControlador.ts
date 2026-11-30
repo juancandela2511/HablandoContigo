@@ -2,8 +2,41 @@
  * ============================================================================
  * CONTROLADOR DE REGISTRO Y VACIADO DE RESPUESTAS (registroRespuestasControlador.ts)
  * ============================================================================
- * Procesa la persistencia atómica con transacciones SQL de respuestas recibidas
- * y la limpieza total de datos de prueba en español.
+ * 1. ¿QUÉ ES Y QUÉ HACE?
+ *    Gestiona el almacenamiento transaccional de cada encuesta respondida por
+ *    un colaborador (`POST /api/respuestas`) y la limpieza total de respuestas
+ *    de prueba (`DELETE /api/respuestas/limpiar`).
+ *
+ * 2. ¿CÓMO FUNCIONA PASO A PASO?
+ *    - `createRespuesta`:
+ *      1. Valida que el payload incluya `idEncuesta`, `dispositivoUuid` y el
+ *         arreglo `respuestas` (HTTP `400` si falta alguno).
+ *      2. Abre una transacción SQL (`BEGIN`) en un cliente del pool.
+ *      3. Garantiza la integridad referencial asegurando que `idEncuesta`
+ *         exista en la tabla `encuestas` (`ON CONFLICT (id) DO NOTHING`).
+ *      4. Inserta el envío en la tabla `respuestas` serializando `ubicacion`,
+ *         `alertasDetectadas`, `categoriasAlerta` y `respuestas` a JSONB.
+ *      5. Confirma la transacción (`COMMIT`); automáticamente el trigger
+ *         `trigger_actualizar_metricas` de PostgreSQL recalcula los contadores
+ *         y el promedio de la encuesta.
+ *    - `limpiarRespuestas`:
+ *      1. Dentro de una transacción (`BEGIN`), ejecuta `TRUNCATE TABLE respuestas CASCADE`
+ *         y reinicia a `0` los contadores en la tabla `encuestas`.
+ *
+ * 3. DEPENDENCIAS Y LIBRERÍAS UTILIZADAS
+ *    - `express` (`Request`, `Response`): Manejo HTTP.
+ *
+ * 4. ¿CON QUÉ ARCHIVOS ESTÁ CONECTADO? (Entradas / Salidas)
+ *    - Entradas: Re-exportado por `../respuestasController.ts` y montado en
+ *      `src/routes/respuestasRoutes.ts`.
+ *    - Salidas: Escribe en las tablas `respuestas` y `encuestas` mediante
+ *      `../../config/db.js` y dispara `trg_actualizar_metricas_encuesta` en SQL.
+ *
+ * 5. NOTAS CLAVE PARA NUEVOS DESARROLLADORES
+ *    - Nunca olvides que `limpiarRespuestas` borra todas las filas de
+ *      `respuestas`; por eso en `respuestasRoutes.ts` exige token JWT válido y
+ *      rol `'Super Administrador'` o `'Administrador'`.
+ * ============================================================================
  */
 
 import { Request, Response } from 'express'

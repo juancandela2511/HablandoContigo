@@ -1,12 +1,65 @@
 /**
  * ============================================================================
- * CONTROLADOR DE INTELIGENCIA ARTIFICIAL (backend/src/controllers/iaController.ts)
+ * CONTROLADOR DE INTELIGENCIA ARTIFICIAL Y NLP (controllers/iaController.ts)
  * ============================================================================
- * Expone endpoints para análisis de sentimiento NLP y conclusiones ejecutivas.
+ * 1. ¿QUÉ ES Y QUÉ HACE?
+ *    Expone los controladores HTTP para analizar respuestas de texto abierto,
+ *    generar conclusiones ejecutivas de clima laboral y sintetizar comentarios
+ *    libres de colaboradores mediante el motor híbrido Ollama + Heurístico.
+ *
+ * 2. ¿CÓMO FUNCIONA PASO A PASO?
+ *    - `postAnalizarRespuesta` (`POST /api/ia/analizar-respuesta`):
+ *      1. Valida que el body contenga `respuestaTexto` (HTTP `400` si falta).
+ *      2. Invoca `IAService.analizarTextoAbierto(textoPregunta, respuestaTexto)`
+ *         y retorna la clasificación, puntaje, palabras clave y alerta detectada.
+ *    - `postGenerarConclusiones` (`POST /api/ia/conclusiones`):
+ *      1. Recibe `porcentajeClima`, `enps` y `totalRespuestas`.
+ *      2. Invoca `IAService.generarConclusionesEjecutivas()` y devuelve
+ *         diagnóstico, fortalezas, puntos de atención y recomendación directiva.
+ *    - `postResumirComentarios` (`POST /api/ia/resumen-comentarios`):
+ *      1. Extrae el arreglo `comentarios` del body.
+ *      2. Llama a `IAService.resumirComentariosOllama(lista)` y retorna el
+ *         resumen ejecutivo, los puntos clave y el nombre del motor utilizado.
+ *
+ * 3. DEPENDENCIAS Y LIBRERÍAS UTILIZADAS
+ *    - `express` (`Request`, `Response`): Manejo HTTP.
+ *
+ * 4. ¿CON QUÉ ARCHIVOS ESTÁ CONECTADO? (Entradas / Salidas)
+ *    - Entradas: Invocado por `backend/src/routes/iaRoutes.ts`.
+ *    - Salidas: Delega la lógica de negocio a `../services/iaService.js`.
+ *
+ * 5. NOTAS CLAVE PARA NUEVOS DESARROLLADORES
+ *    - Para las rutas del copiloto administrativo (`/sugerencias-admin` e
+ *      `/informe-detallado-pdf`), revisa `src/asistenteIA/asistenteController.ts`.
+ * ============================================================================
  */
 
 import type { Request, Response } from 'express'
 import { IAService } from '../services/iaService.js'
+import { MODELO_DEFECTO } from '../services/ia/clienteOllama.js'
+
+/**
+ * GET /api/ia/estado
+ * Verifica la disponibilidad del motor Ollama y retorna el modelo configurado
+ */
+export async function getEstadoIA(_req: Request, res: Response): Promise<void> {
+  try {
+    const conectado = await IAService.verificarEstadoOllama()
+    res.json({
+      ok: true,
+      conectado,
+      modelos: [MODELO_DEFECTO],
+      motor: conectado ? `Ollama (${MODELO_DEFECTO})` : 'Motor Heurístico Local (Respaldo)'
+    })
+  } catch {
+    res.json({
+      ok: true,
+      conectado: false,
+      modelos: [MODELO_DEFECTO],
+      motor: 'Motor Heurístico Local (Respaldo)'
+    })
+  }
+}
 
 /**
  * POST /api/ia/analizar-respuesta
